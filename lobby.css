@@ -29,6 +29,7 @@ header p { margin: 10px 0 0; color: #fff; font-weight: 900; font-size: 17px; tex
 }
 .gcard:nth-child(2) { animation-delay: .12s, 1.3s; }
 .gcard:nth-child(3) { animation-delay: .24s, 2.6s; }
+.gcard:nth-child(4) { animation-delay: .36s, 3.4s; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(40px) scale(.85) rotate(-3deg); } }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 .gcard:not(.soon):hover { box-shadow: 0 12px 0 var(--ink), 0 26px 40px rgba(40,20,80,.35); }
@@ -40,6 +41,9 @@ header p { margin: 10px 0 0; color: #fff; font-weight: 900; font-size: 17px; tex
 .cat .scene { background: linear-gradient(#ffe7a8, #fff6d8 60%, #a8de7f 61%, #86c95f); }
 .pets .scene { background: linear-gradient(#c7b6ff, #e8f4ff 60%, #9be07a 61%, #72c452); }
 .soon .scene { background: linear-gradient(135deg, #d9d2ff, #ffd6ea); }
+.math .scene { background: radial-gradient(ellipse at 30% 20%, #3b2a8a, #1b1446 70%); }
+.math .tags span { background: #fff3c4; }
+.math .play { background: linear-gradient(90deg, #ff7a2f, #ffcf3a, #ff7a2f); background-size: 200% 100%; }
 .body { padding: 14px 18px 8px; flex: 1; }
 .body h2 { margin: 0 0 8px; font-size: 26px; }
 .body p { margin: 8px 0; line-height: 1.55; font-size: 15px; }

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1446">
+<title>口算火箭</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="space"></canvas>
+<div id="app">
+
+  <!-- 选择玩家 -->
+  <section class="screen" id="s-profiles">
+    <div class="logo"><canvas class="rocket-cv" id="logoRocket"></canvas><h1>口算<span>火箭</span></h1><p>12×12 乘除法 · 又快又准</p></div>
+    <h3 class="sect">选择玩家</h3>
+    <div id="profileList" class="plist"></div>
+    <div class="row center"><a class="btn ghost" href="../">🏠 返回游戏大厅</a></div>
+  </section>
+
+  <!-- 主页 -->
+  <section class="screen" id="s-home">
+    <div class="hud" id="hud"></div>
+    <div class="hero"><canvas class="rocket-cv" id="heroRocket"></canvas><div id="heroStats" class="herostats"></div></div>
+    <div class="menu">
+      <button class="mbtn big planets" data-go="planets"><b>🪐</b><span>星球闯关</span><small id="mPlanets"></small></button>
+      <button class="mbtn sprint" data-act="sprint"><b>⏱️</b><span>60 秒冲刺</span><small id="mSprint"></small></button>
+      <button class="mbtn smart" data-act="smart"><b>🧠</b><span>智能练习</span><small id="mSmart"></small></button>
+      <button class="mbtn grid" data-go="mastery"><b>📊</b><span>掌握图</span><small id="mGrid"></small></button>
+      <button class="mbtn hangar" data-go="hangar"><b>🚀</b><span>火箭机库</span><small id="mHangar"></small></button>
+    </div>
+    <div class="row center">
+      <button class="btn ghost small" data-act="toggleSound" id="btnSound"></button>
+      <button class="btn ghost small" data-act="toggleVoice" id="btnVoice"></button>
+      <button class="btn ghost small" data-go="profiles">👥 切换玩家</button>
+      <a class="btn ghost small" href="../">🏠 游戏大厅</a>
+    </div>
+  </section>
+
+  <!-- 星球地图 -->
+  <section class="screen" id="s-planets">
+    <div class="topbar"><button class="back" data-go="home">‹</button><h2>星球闯关</h2><div class="pill" id="starTotal"></div></div>
+    <p class="hint center">每个星球 3 关：乘法 → 除法 → 混合挑战。拿到 1 颗星就能开下一关</p>
+    <div id="planetList" class="planets"></div>
+  </section>
+
+  <!-- 答题 -->
+  <section class="screen" id="s-play">
+    <div class="playtop">
+      <button class="back small" data-act="quit">✕</button>
+      <div class="prog"><div class="progbar"><i id="progBar"></i></div><span id="progText"></span></div>
+      <div class="pill" id="comboPill">🔥 0</div>
+    </div>
+    <canvas id="flight"></canvas>
+    <div class="qcard" id="qcard">
+      <div class="qtext" id="qText"></div>
+      <div class="ans" id="ansBox"></div>
+      <div class="qtimer"><i id="qTimer"></i><span class="fastmark">⚡ 3 秒</span></div>
+      <div class="feed" id="feed"></div>
+    </div>
+    <div class="pad" id="pad">
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="del" class="del">←</button><button data-key="0">0</button><button data-key="ok" class="ok">✓</button>
+    </div>
+  </section>
+
+  <!-- 掌握图 -->
+  <section class="screen" id="s-mastery">
+    <div class="topbar"><button class="back" data-go="home">‹</button><h2>乘法表掌握图</h2></div>
+    <div class="legend"><span class="m0">没练过</span><span class="m1">还要加油</span><span class="m2">会了</span><span class="m3">⚡ 秒答</span></div>
+    <div id="gridWrap" class="gridwrap"></div>
+    <p class="hint center" id="gridHint"></p>
+  </section>
+
+  <!-- 火箭机库 -->
+  <section class="screen" id="s-hangar">
+    <div class="topbar"><button class="back" data-go="home">‹</button><h2>火箭机库</h2><div class="pill" id="coinPill"></div></div>
+    <p class="hint center">答对一题 +1 🪙，秒答再 +1 🪙，过关还有奖励</p>
+    <div id="skinList" class="skins"></div>
+  </section>
+</div>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="../shared/sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

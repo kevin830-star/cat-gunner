@@ -104,6 +104,29 @@
     const vs = 1 + Math.sin(t * 5) * 0.08; ctx.save(); ctx.translate(w / 2, h * 0.3); ctx.scale(vs, vs); ctx.strokeText('VS', 0, 0); ctx.fillText('VS', 0, 0); ctx.restore();
   }
 
+  // 口算火箭：火箭穿过飞来的算式
+  const EQS = ['7×8=56', '6×9=54', '72÷8=9', '12×12=144', '8×7=56', '81÷9=9', '11×6=66', '9×4=36'];
+  const mathS = { eqs: EQS.map((e, i) => ({ e, x: 0.45 + i * 0.3, y: 0.2 + (i % 3) * 0.27 })) };
+  function drawMath(ctx, w, h, t, dt) {
+    for (let i = 0; i < 40; i++) { const x = ((i * 0.37 - t * 0.08 * (1 + i % 3)) % 1 + 1) % 1; ctx.fillStyle = `rgba(255,255,255,${0.3 + (i % 3) * 0.25})`; ctx.fillRect(x * w, (i * 0.61 % 1) * h, 2 + (i % 3) * 3, 1.5); }
+    ctx.font = '900 22px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textBaseline = 'middle';
+    for (const q of mathS.eqs) {
+      q.x -= 0.12 * dt; if (q.x < -0.3) q.x += 2.6;
+      ctx.fillStyle = 'rgba(255,230,120,.9)'; ctx.fillText(q.e, q.x * w, q.y * h);
+    }
+    const rx = w * 0.3, ry = h * 0.55 + Math.sin(t * 3) * 8, k = h / 180;
+    ctx.save(); ctx.translate(rx, ry); ctx.rotate(-0.12 + Math.sin(t * 3) * 0.04); ctx.scale(k, k);
+    const fl = 40 + Math.sin(t * 40) * 6;
+    for (const [c, ww, l] of [['#ff5a2a', 16, 1], ['#ffb000', 11, 0.75], ['#fff3a0', 6, 0.5]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-40, -ww); ctx.quadraticCurveTo(-40 - fl * l * 0.6, -ww * 0.6, -40 - fl * l, 0); ctx.quadraticCurveTo(-40 - fl * l * 0.6, ww * 0.6, -40, ww); ctx.closePath(); ctx.fill(); }
+    ctx.lineWidth = 4; ctx.strokeStyle = '#1b1446'; ctx.fillStyle = '#ffffff';
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-24, s * 14); ctx.lineTo(-44, s * 34); ctx.lineTo(-40, s * 12); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.moveTo(-42, -18); ctx.lineTo(20, -18); ctx.quadraticCurveTo(52, -16, 58, 0); ctx.quadraticCurveTo(52, 16, 20, 18); ctx.lineTo(-42, 18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-30, -16, 8, 32);
+    ctx.fillStyle = '#7fd3ff'; ctx.beginPath(); ctx.arc(18, 0, 10, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+    ctx.font = '900 18px sans-serif'; ctx.fillStyle = '#ffe14a'; ctx.fillText('⚡ 秒答！', w * 0.55, h * 0.86 + Math.sin(t * 4) * 3);
+  }
+
   function drawSoon(ctx, w, h, t) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) {   // 剪影
@@ -135,6 +158,7 @@
       ctx.clearRect(0, 0, w, h);
       if (c.dataset.scene === 'cat') drawCat(ctx, w, h, t, dt);
       else if (c.dataset.scene === 'pets') drawPets(ctx, w, h, t, dt);
+      else if (c.dataset.scene === 'math') drawMath(ctx, w, h, t, dt);
       else drawSoon(ctx, w, h, t);
     }
     requestAnimationFrame(loop);
@@ -162,6 +186,10 @@
   try {
     const run = JSON.parse(localStorage.getItem('catDefenseRun'));
     if (run && run.level >= 1) document.getElementById('saveCat').textContent = `💾 继续第 ${run.level} 关`;
+  } catch (e) { /* 没有存档 */ }
+  try {
+    const mr = JSON.parse(localStorage.getItem('mathRocket'));
+    if (mr && mr.profiles && mr.profiles.length) document.getElementById('saveMath').textContent = '💾 ' + mr.profiles.map(p => `${p.avatar}${p.name}（冲刺最高 ${p.best} 分）`).join('　');
   } catch (e) { /* 没有存档 */ }
   try {
     const pa = JSON.parse(localStorage.getItem('petAcademy'));
