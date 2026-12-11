@@ -60,6 +60,10 @@ function makeBattle(sideA, sideB, round, seed = Math.floor(Math.random() * 1e9))
       if (f === 'dino' && n >= 2) { u.maxHp *= n >= 3 ? 1.4 : 1.2; }
       if (f === 'robo' && n >= 2) u.atk *= n >= 3 ? 1.4 : 1.2;
       if (f === 'flock' && n >= 2) u.spd *= n >= 3 ? 1.3 : 1.15;
+      if (f === 'spooky' && n >= 2) u.dodge += n >= 3 ? 0.25 : 0.15;
+      if (S.cmd === 'unicorn' && u.n >= 10) u.maxHp *= 1.25;
+      if (S.cmd === 'bigboss' && u.n === 3) { u.maxHp *= 1.2; u.atk *= 1.2; }
+      if (S.cmd === 'disco') u.regen += 0.015;
       if ((famCount.goo || 0) >= 2) u.regen += famCount.goo >= 3 ? 0.045 : 0.025;   // goo heals the whole team
       if (S.cmd === 'pickles' && u.row === 'front') u.maxHp *= 1.2;
       if (S.cmd === 'kaboom') u.spd *= 1.15;
@@ -73,6 +77,12 @@ function makeBattle(sideA, sideB, round, seed = Math.floor(Math.random() * 1e9))
   });
   // Sir Snooze: enemies start asleep
   B.units.forEach(u => { if (B.cmds[1 - u.side] === 'snooze') u.sleepT = 2; });
+  // Lady Lightning
+  [0, 1].forEach(side => {
+    if (B.cmds[side] !== 'lightning') return;
+    const foes = B.units.filter(u => u.side !== side);
+    for (let k = 0; k < 6 && foes.length; k++) { const t = foes.splice(Math.floor(B.r() * foes.length), 1)[0]; B.events.push({ type: 'bolt', to: t, t: 0 }); hurt(B, null, t, (10 + 4 * round) * RULES.statScale * 0.45, { kind: 'bolt' }); }
+  });
   // Pencil Strike
   [0, 1].forEach(side => {
     if (!B.flags[side].tactics.includes('strike')) return;
@@ -91,7 +101,9 @@ function spawnUnit(B, side, id, lvl, row, slot, cmd, n = 1, m = 0) {
   const k = RULES.statScale * (RULES.squadPower[def.tier] || 1) / n;
   const u = { id, def, side, lvl, row, slot, p3, cls: def.cls, n, m, squad: `${side}:${row}:${slot}`,
     maxHp: def.hp * lm * RULES.hpScale * k, hp: def.hp * lm * RULES.hpScale * k, atk: def.atk * lm * k, spd: def.spd,
-    cd: 0.25 + B.r() * (1 / Math.max(0.5, def.spd || 1)), alive: true, shield: 0, regen: 0, slowT: 0, stunT: 0, sleepT: 0, hits: 0, charged: false, uid: 'b' + B.units.length };
+    cd: 0.25 + B.r() * (1 / Math.max(0.5, def.spd || 1)), alive: true, shield: 0, regen: 0, slowT: 0, stunT: 0, sleepT: 0, curseT: 0, dodge: 0, hits: 0, charged: false, uid: 'b' + B.units.length };
+  if (id === 'flappy' && p3) u.dodge = 0.3;
+  if (id === 'boo') u.dodge = p3 ? 0.45 : 0.25;
   if (id === 'chomp') u.regen = p3 ? 0.06 : 0.03;
   B.units.push(u);
   return u;
@@ -112,14 +124,23 @@ const beats = (a, b) => (a === 'melee' && b === 'ranged') || (a === 'ranged' && 
 // deal damage; att can be null (tactic damage)
 function hurt(B, att, t, amount, o = {}) {
   if (!t.alive) return 0;
-  if (t.id === 'flappy' && t.p3 && att && B.r() < 0.3) { B.events.push({ type: 'miss', to: t, t: B.t }); return 0; }
+  if (att && t.dodge && B.r() < t.dodge) { B.events.push({ type: 'miss', to: t, t: B.t }); return 0; }
   let d = amount;
   if (att && beats(att.cls, t.cls)) d *= RULES.counter;
   if (t.id === 'tinyrex' && t.p3) d *= 0.75;
+  if (t.id === 'sticky' && t.p3) d *= 0.8;
+  if (att) {
+    if (att.curseT > 0) d *= 0.75;                                                 // Mummy curse
+    if (att.id === 'drillbot' && t.def.taunt) d *= att.p3 ? 2 : 1.5;               // Drill Bot vs tanks
+    if (B.cmds[att.side] === 'grumpy' && att.hp < att.maxHp * 0.5) d *= 1.25;      // Grumpy Gus
+  }
   d = Math.max(1, d);
-  const s = Math.min(t.shield, d); t.shield -= s; t.hp -= d - s;
+  const pierce = att && att.id === 'drillbot';
+  const s = pierce ? 0 : Math.min(t.shield, d); t.shield -= s; t.hp -= d - s;
+  if (att && t.id === 'sticky' && att.alive) att.slowT = 1.5;                      // stuck in goo
+  if (att && att.id === 'fangs' && att.alive) att.hp = Math.min(att.maxHp, att.hp + d * (att.p3 ? 1 : 0.5));   // vampire bite
   B.events.push({ type: 'hit', from: att, to: t, amt: Math.round(d), kind: o.kind || (att && att.id), crit: att && beats(att.cls, t.cls), t: B.t });
-  if (att && t.id === 'spikey' && !o.reflect && att.alive) hurt(B, t, att, d * (t.p3 ? 0.5 : 0.25), { reflect: true, kind: 'spikes' });
+  if (att && t.id === 'spikey' && !o.reflect && att.alive) hurt(B, t, att, d * (t.p3 ? 0.4 : 0.2), { reflect: true, kind: 'spikes' });
   if (t.hp <= 0) die(B, t);
   return d;
 }
@@ -131,6 +152,10 @@ function heal(B, u, t, amount) {
 function die(B, u) {
   u.alive = false; u.hp = 0;
   B.events.push({ type: 'die', to: u, t: B.t });
+  if (B.cmds[u.side] === 'confetti' && u.squad && !B.units.some(x => x.alive && x.squad === u.squad) && u.id !== 'gloop') {
+    B.units.forEach(x => { if (x.alive && x.side === u.side) x.atk *= 1.1; });
+    B.events.push({ type: 'confetti', side: u.side, t: B.t });
+  }
   const f = B.flags[u.side];
   if (B.cmds[u.side] === 'bounce' && !f.bounced && u.id !== 'decoy') {   // Baron Von Bounce
     f.bounced = true; u.alive = true; u.hp = u.maxHp * 0.5;
@@ -149,7 +174,7 @@ function die(B, u) {
 function act(B, u) {
   if (u.def.healer) {
     const hurtAllies = alliesOf(B, u).filter(a => a.hp < a.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
-    if (hurtAllies.length) { hurtAllies.slice(0, u.p3 ? 2 : 1).forEach(a => heal(B, u, a, u.atk * 2.4)); return; }
+    if (hurtAllies.length) { hurtAllies.slice(0, u.p3 ? 2 : 1).forEach(a => heal(B, u, a, u.atk * 1.7)); return; }
   }
   const t = pickTarget(B, u); if (!t) return;
   u.hits++;
@@ -159,7 +184,7 @@ function act(B, u) {
     case 'mecha': {
       const hit = u.p3 ? foes() : foes().filter(f => f.row === t.row);
       B.events.push({ type: 'laser', from: u, to: t, row: u.p3 ? 'all' : t.row, t: B.t });
-      hit.forEach(f => hurt(B, u, f, u.atk * 0.6, { kind: 'laser' }));
+      hit.forEach(f => hurt(B, u, f, u.atk * 0.5, { kind: 'laser' }));
       return;
     }
     case 'zaptron': {
@@ -182,8 +207,27 @@ function act(B, u) {
       if (u.hits % (u.p3 ? 2 : 3) === 0) {
         const back = foes().filter(f => f.row === 'back'), tg = back.length ? back : foes();
         B.events.push({ type: 'eggs', from: u, t: B.t, side: 1 - u.side });
-        tg.forEach(f => hurt(B, u, f, u.atk * 0.5, { kind: 'egg' }));
+        tg.forEach(f => hurt(B, u, f, u.atk * 0.4, { kind: 'egg' }));
       }
+      return;
+    }
+    case 'ptero': {   // swoop: hits 2 (3) back-row enemies
+      const row = foes().filter(f => f.row === t.row && f !== t).sort((a, b) => Math.abs(a.slot - t.slot) - Math.abs(b.slot - t.slot)).slice(0, u.p3 ? 2 : 1);
+      hurt(B, u, t, u.atk); row.forEach(f => hurt(B, u, f, u.atk * 0.6, { kind: 'swoop' }));
+      return;
+    }
+    case 'goose': {   // HONK!
+      hurt(B, u, t, u.atk);
+      if (u.hits % 4 === 0) {
+        const hit = u.p3 ? foes().filter(f => f.row === 'front') : [t];
+        hit.forEach(f => { f.stunT = Math.max(f.stunT, 1); });
+        B.events.push({ type: 'honk', from: u, t: B.t });
+      }
+      return;
+    }
+    case 'mummy': {   // curse
+      hurt(B, u, t, u.atk);
+      (u.p3 ? foes().filter(f => f.row === t.row) : [t]).forEach(f => { f.curseT = 3; });
       return;
     }
     case 'beepbot': {
@@ -208,6 +252,7 @@ function step(B, dt) {
     if (!u.alive) continue;
     if (u.regen && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * u.regen * dt);
     u.slowT = Math.max(0, u.slowT - dt);
+    if (u.curseT > 0) u.curseT -= dt;
     if (u.stunT > 0) { u.stunT -= dt; continue; }
     if (u.sleepT > 0) { u.sleepT -= dt; continue; }
     if (!u.spd) continue;

@@ -73,8 +73,8 @@ An original army-building auto-battler drawn like a homemade kid comic (wobbly m
 - **3 actions per round:** recruit a squad from the shop, upgrade a squad (★ → ★★ → ★★★ unlocks its super power), play a one-battle tactic card, or scout the enemy.
 - **Brawlers come in squads:** small, weak ones (tier 1) come in groups of **10**, bigger ones (tier 2) in **5**, and the biggest, strongest ones (tier 3) in **3**. A squad takes one army slot; its total strength is shared by its members, so area attacks (laser, eggs, splats, chain zaps) are great against swarms. **Every brawler has its own HP**: when one runs out only that brawler falls, and the rest of its squad keeps fighting. In battle each squad shows one HP bar with how many brawlers are still standing. Rerolling the shop (once) and moving critters are free. The loser of the last round gets +1 comeback action.
 - **Army grows** by one squad slot per round (3 → 7 squads, up to 70 brawlers). Front row gets hit first; flyers fly over to hit the back row. Melee beats Ranged, Ranged beats Flyers, Flyers beat Melee.
-- **12 critters in 4 families** (🦖 Dino Dudes, 🤖 Robo Rumble, 🟢 Goo Gang, 🐔 Flock Force), 3 tiers; 2–3 of a family give a bonus.
-- **12 random commanders** (one dealt to each player every game), e.g. General Pickles, Professor Noodle, Granny Thunder, Baron Von Bounce, Sir Snooze.
+- **19 brawlers in 5 families** (🦖 Dino Dudes, 🤖 Robo Rumble, 🟢 Goo Gang, 🐔 Flock Force, 👻 Spooky Squad), 3 tiers; 2–3 squads of a family give a bonus. New: Drill Bot, Sticky Slime, Boo Buddy, Ptero Pal, Goose Guard, Mummy Wrap, Count Fangs.
+- **20 random commanders** (one dealt to each player every game), e.g. General Pickles, Professor Noodle, Granny Thunder, Baron Von Bounce, Sir Snooze, Captain Confetti, Chef Waffles, Madame Mystery, Lady Lightning, DJ Disco.
 - Games are saved automatically and can be continued.
 - Files: `data.js` (units, commanders, tactics, rules), `engine.js` (battle simulation + bots), `art.js` (doodle drawing), `game.js` (screens).
 

@@ -188,6 +188,73 @@ const Doodle = (() => {
       E(ctx, 14, -54, 6, s + 9, m);
       line(ctx, [[-8, -14], [-10, 0]], s + 5, 3.6); line(ctx, [[8, -14], [10, 0]], s + 6, 3.6);
     },
+    // ----- more brawlers -----
+    drillbot(ctx, s, t, m) {
+      blob(ctx, rect(-26, -12, 46, 12, s + 7), '#5a6f8a', s + 7);                         // treads
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-20 + i * 12, -6, 2.5, 0, 7); ctx.fill(); }
+      blob(ctx, rect(-22, -46, 38, 34, s + 4), '#9fb8d6', s + 4);
+      E(ctx, -6, -32, 5, s + 9, m); E(ctx, 6, -32, 5, s + 10, m);
+      const spin = Math.floor(t * 20) % 2;
+      blob(ctx, [[16, -42], [44, -30], [16, -18]], '#c0c6d0', s + 5, 3);                  // drill
+      line(ctx, [[22, spin ? -38 : -36], [30, spin ? -24 : -26]], s + 6, 2); line(ctx, [[30, spin ? -35 : -33], [36, spin ? -27 : -29]], s + 8, 2);
+    },
+    sticky(ctx, s, t, m) {
+      const w = Math.sin(t * 2) * 2;
+      blob(ctx, [[-32, 0], [-34, -24], [-18 + w, -48], [4, -54], [24 - w, -44], [34, -20], [32, 0], [20, 6], [8, -2], [-6, 6], [-20, -2]], '#ffc94a', s);
+      blob(ctx, ell(-20, 6, 4, 6, s + 1, 8), '#ffd877', s + 1, 2); blob(ctx, ell(18, 8, 4, 7, s + 2, 8), '#ffd877', s + 2, 2);   // drips
+      E(ctx, -8, -30, 6, s + 9, m); E(ctx, 10, -30, 6, s + 10, m); mouth(ctx, 2, -16, 7, s + 11, m.mood);
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-16, -40, 5, 3, -0.6, 0, 7); ctx.fill();
+    },
+    boo(ctx, s, t, m) {
+      const fl = Math.sin(t * 3) * 4;
+      ctx.translate(0, -8 + fl); ctx.globalAlpha *= 0.88;
+      const pts = [[-24, -10], [-26, -40], [-12, -60], [8, -62], [24, -46], [26, -10]];
+      for (let i = 0; i < 5; i++) pts.push([26 - i * 12.5, i % 2 ? -18 : -6]);
+      blob(ctx, pts, '#ffffff', s);
+      E(ctx, -6, -40, 6, s + 9, m); E(ctx, 12, -40, 6, s + 10, m);
+      blob(ctx, ell(4, -26, 5, 6, s + 11, 10), INK, s + 11, 1.5, 0);
+    },
+    ptero(ctx, s, t, m) {
+      const flap = Math.sin(t * 9) * 14;
+      blob(ctx, [[-6, -40], [-52, -56 - flap], [-30, -30]], '#57b8a8', s + 1, 2.8);         // wing
+      blob(ctx, ell(-4, -36, 22, 13, s), '#6fd0bf', s);
+      blob(ctx, ell(20, -46, 11, 10, s + 3), '#6fd0bf', s + 3);
+      blob(ctx, [[28, -50], [56, -44], [28, -40]], '#ffcf3a', s + 2, 2.4);                  // long beak
+      blob(ctx, [[14, -54], [4, -70], [20, -56]], '#ff7a2f', s + 4, 2.2);                   // crest
+      E(ctx, 22, -48, 4.5, s + 9, m);
+      line(ctx, [[-8, -24], [-10, -10]], s + 5, 3); line(ctx, [[4, -24], [6, -10]], s + 6, 3);
+    },
+    goose(ctx, s, t, m) {
+      blob(ctx, ell(-6, -24, 26, 18, s), '#ffffff', s);
+      blob(ctx, [[-30, -28], [-44, -36], [-30, -18]], '#ffffff', s + 1, 2.6);               // tail
+      const neck = Math.sin(t * 3) * 3;
+      blob(ctx, [[8, -34], [14 + neck, -66], [22 + neck, -66], [20, -30]], '#ffffff', s + 2, 3);   // neck
+      blob(ctx, ell(20 + neck, -70, 10, 9, s + 3), '#ffffff', s + 3);
+      blob(ctx, [[28 + neck, -72], [42 + neck, -68], [28 + neck, -64]], '#ff8a2a', s + 4, 2.4);
+      E(ctx, 22 + neck, -73, 4, s + 9, { ...m, mood: 'mad' });
+      line(ctx, [[-10, -8], [-12, 0]], s + 5, 3.4); line(ctx, [[2, -8], [4, 0]], s + 6, 3.4);
+    },
+    mummy(ctx, s, t, m) {
+      blob(ctx, rect(-20, -76, 40, 30, s + 2), '#efe3c4', s + 2);                          // head
+      blob(ctx, rect(-22, -48, 44, 38, s + 4), '#efe3c4', s + 4);                          // body
+      for (let i = 0; i < 6; i++) line(ctx, [[-22, -70 + i * 11], [22, -64 + i * 11]], s + 10 + i, 1.6);   // wraps
+      blob(ctx, [[20, -30], [36, -26 + Math.sin(t * 4) * 4], [20, -24]], '#efe3c4', s + 7, 2);   // loose bandage
+      E(ctx, 6, -62, 5.5, s + 9, m);
+      ctx.fillStyle = INK; ctx.fillRect(-12, -64, 10, 3);
+      line(ctx, [[-10, -10], [-10, 0]], s + 5, 4.5); line(ctx, [[8, -10], [8, 0]], s + 6, 4.5);
+    },
+    fangs(ctx, s, t, m) {
+      const sw = Math.sin(t * 2.5) * 4;
+      blob(ctx, [[-14, -70], [-46 - sw, -10], [-20, -18], [-2, -6], [16, -18], [40 + sw, -10], [14, -70]], '#5a2a8a', s + 1, 3);   // cape
+      blob(ctx, rect(-16, -54, 32, 44, s + 4), '#2b2b3a', s + 4);                          // suit
+      blob(ctx, [[-8, -54], [0, -40], [8, -54]], '#ffffff', s + 5, 2);                      // shirt
+      blob(ctx, ell(0, -70, 17, 18, s + 2), '#e8e0f5', s + 2);                             // pale face
+      blob(ctx, [[-17, -76], [-10, -92], [0, -82], [10, -92], [17, -76], [0, -84]], '#2b2b3a', s + 3, 2.4);   // slick hair
+      E(ctx, -6, -72, 4.5, s + 9, { ...m, mood: m.dead ? m.mood : 'mad' }); E(ctx, 8, -72, 4.5, s + 10, { ...m, mood: m.dead ? m.mood : 'mad' });
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      for (const fx of [-4, 4]) { ctx.beginPath(); ctx.moveTo(fx - 2, -62); ctx.lineTo(fx, -56); ctx.lineTo(fx + 2, -62); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      line(ctx, [[-8, -10], [-8, 0]], s + 6, 4); line(ctx, [[8, -10], [8, 0]], s + 7, 4);
+    },
     decoy(ctx, s, t, m) {
       blob(ctx, rect(-26, -56, 52, 56, s), '#d9a066', s);
       line(ctx, [[-26, -40], [26, -40]], s + 1, 2);

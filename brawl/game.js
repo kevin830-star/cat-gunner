@@ -116,7 +116,8 @@ function startRound() {
     p.rerolls = RULES.freeRerolls + (p.cmd === 'lucky' ? 1 : 0);
     p.actions = RULES.actions + (G.lastLoser === i ? RULES.comebackBonus : 0) + (p.cmd === 'gizmo' && r % 3 === 0 ? 1 : 0);
     p.tactic = null; p.tacticOffer = shuffle(TACTICS.map(t => t.id)).slice(0, 2);
-    p.usedFreeUp = false; p.built = false; p.scouted = false; p.spent = 0;
+    p.usedFreeUp = false; p.usedFreeRec = false; p.built = false; p.scouted = false; p.spent = 0;
+    if (isBot(i) && p.cmd === 'waffles') p.actions++;   // the bot uses Chef Waffles' free recruit as an extra action
   });
   // in friend mode, who builds first swaps every round
   G.order = G.mode === 'bot' ? [0, 1] : r % 2 ? [0, 1] : [1, 0];
@@ -182,13 +183,13 @@ RENDER.build = () => {
     || '<span>Tip: 2+ critters from the same family give a bonus!</span>';
   $('#btnTactic').textContent = p.tactic ? '🃏 Tactic ✔' : '🃏 Tactic (1 ✏️)';
   $('#btnTactic').disabled = !!p.tactic || p.actions <= 0;
-  $('#btnScout').textContent = p.scouted ? '🔍 Scouted ✔' : '🔍 Scout (1 ✏️)';
-  $('#btnScout').disabled = p.actions <= 0 && !p.scouted;
+  $('#btnScout').textContent = p.scouted ? '🔍 Scouted ✔' : p.cmd === 'mystery' ? '🔍 Scout (free!)' : '🔍 Scout (1 ✏️)';
+  $('#btnScout').disabled = p.actions <= 0 && !p.scouted && p.cmd !== 'mystery';
 };
 function spend(p, n = 1) { p.actions -= n; p.spent = (p.spent || 0) + n; sfx('pencil'); }
 function shopInfo(k) {
   const p = G.players[builder], id = p.shop[k]; if (!id) return;
-  const d = UNITS[id], cap = armyCap(p, G.round), full = p.army.length >= cap;
+  const d = UNITS[id], cap = armyCap(p, G.round), full = p.army.length >= cap, freeRec = p.cmd === 'waffles' && !p.usedFreeRec;
   const n = squadSize(id), per = RULES.statScale * (RULES.squadPower[d.tier] || 1) / n;
   modal(`<canvas class="big" data-unit="${id}" data-seed="${k + 3}" data-crowd="1"></canvas><h2>${d.name} ×${n}</h2>
     <p>${FAMILIES[d.fam].icon} ${FAMILIES[d.fam].name} · ${d.role} · Tier ${'★'.repeat(d.tier)}<br><b>Comes as a squad of ${n}</b> ${n === 10 ? '(small & weak, but lots of them!)' : n === 5 ? '(medium-sized squad)' : '(big & strong!)'}</p>
@@ -197,7 +198,7 @@ function shopInfo(k) {
     <p>${d.ab}<br><i>${d.ab3}</i></p>
     <p class="hint">${{ melee: 'Melee beats Ranged', ranged: 'Ranged beats Flyers', flyer: 'Flyers beat Melee' }[d.cls]} (×1.4 damage)</p>
     <div class="row"><button class="btn ghost" data-act="close">Back</button>
-    <button class="btn red" data-act="recruit" data-i="${k}" ${p.actions <= 0 || full ? 'disabled' : ''}>${full ? 'Army full!' : p.actions <= 0 ? 'No actions left' : `Recruit ${n}! (1 ✏️)`}</button></div>`);
+    <button class="btn red" data-act="recruit" data-i="${k}" ${(p.actions <= 0 && !freeRec) || full ? 'disabled' : ''}>${full ? 'Army full!' : freeRec ? `Recruit ${n}! (FREE!)` : p.actions <= 0 ? 'No actions left' : `Recruit ${n}! (1 ✏️)`}</button></div>`);
 }
 function slotTap(row, slot) {
   const p = G.players[builder];
@@ -219,7 +220,7 @@ function miniArmy(army) {
 }
 function scoutModal() {
   const p = G.players[builder], o = G.players[1 - builder];
-  if (!p.scouted) { spend(p); p.scouted = true; save(); RENDER.build(); }
+  if (!p.scouted) { if (p.cmd !== 'mystery') spend(p); p.scouted = true; save(); RENDER.build(); }
   const army = o.built ? o.army : (o.last ? o.last.army : []);
   modal(`<h2>🔍 Spy report</h2><p>${esc(o.name)}'s commander: <b>${cmdOf(o).face} ${cmdOf(o).name}</b><br><small>${cmdOf(o).text}</small></p>
     ${o.built ? '<p>Their army for this round:</p>' : `<p>${esc(o.name)} hasn't built yet this round. This is their army from last round:</p>`}
@@ -262,7 +263,8 @@ function layoutRows(B) {
   B.slotY = {};
   for (const side of [0, 1]) for (const row of ['front', 'back']) {
     const slots = [...new Set(B.units.filter(u => u.side === side && u.row === row).map(u => u.slot))].sort((a, b) => a - b);
-    slots.forEach((sl, i) => { B.slotY[`${side}:${row}:${sl}`] = 0.6 + (i - (slots.length - 1) / 2) * SLOT_GAP; });
+    const gap = slots.length >= 4 ? 0.185 : SLOT_GAP;
+    slots.forEach((sl, i) => { B.slotY[`${side}:${row}:${sl}`] = 0.63 + (i - (slots.length - 1) / 2) * gap; });
   }
 }
 const sizeK = n => (n >= 10 ? 0.42 : n >= 5 ? 0.55 : n >= 3 ? 0.72 : 0.9);
@@ -317,7 +319,7 @@ function battleFrame(t, dt) {
   for (const u of B.units) { const q = squads[u.squad] || (squads[u.squad] = { hp: 0, max: 0, shield: 0, alive: 0, u, sleep: false }); q.hp += Math.max(0, u.hp); q.max += u.maxHp; q.shield += u.shield; if (u.alive) q.alive++; if (u.alive && u.sleepT > 0) q.sleep = true; }
   for (const key in squads) {
     const q = squads[key]; if (!q.alive) continue;
-    const c = slotCenter(q.u, W, H), bw = Math.min(W * 0.17, 80), bx = c.x - bw / 2, by = c.y - H * SLOT_GAP * 0.5 - 4;
+    const c = slotCenter(q.u, W, H), bw = Math.min(W * 0.17, 80), bx = c.x - bw / 2, by = c.y - H * 0.1 - 4;
     const f = q.hp / q.max;
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, 9);
     ctx.fillStyle = f > 0.5 ? '#6fd46a' : f > 0.25 ? '#ffd23a' : '#ff4a4a'; ctx.fillRect(bx, by, bw * f, 9);
@@ -398,6 +400,12 @@ function onEvent(e, W, H) {
     const p = pos(e.to); fx({ type: 'num', text: 'MISS!', x: p.x, y: p.y, size: 18, color: '#3fa0ff', life: 0.7, max: 0.7 });
   } else if (e.type === 'spawn') {
     const p = pos(e.to); if (Math.random() < 0.4) fx({ type: 'burst', x: p.x, y: p.y, r: 20, word: 'BLOOP!', life: 0.5, max: 0.5, color: '#d8ff7a' });
+  } else if (e.type === 'bolt') {
+    const p = pos(e.to); fx({ type: 'beam', zig: true, color: '#ffd000', w: 4, x0: p.x + rand(-10, 10), y0: 0, x1: p.x, y1: p.y, life: 0.4, max: 0.4, real: true }); sfx('zap');
+  } else if (e.type === 'honk') {
+    const p = pos(e.from); fx({ type: 'burst', x: p.x, y: p.y - 26, r: 26, word: 'HONK!', life: 0.6, max: 0.6, color: '#ffffff' }); sfx('boing');
+  } else if (e.type === 'confetti') {
+    fx({ type: 'burst', x: e.side === 0 ? W * 0.25 : W * 0.75, y: H * 0.2, r: 38, word: 'PARTY!', life: 1, max: 1, color: '#ffc9f0' }); sfx('fanfare');
   } else if (e.type === 'granny') {
     fx({ type: 'burst', x: e.side === 0 ? W * 0.25 : W * 0.75, y: H * 0.15, r: 44, word: 'GRANNY POWER!', life: 1.2, max: 1.2, color: '#c9f2c0' }); sfx('heal');
   }
@@ -482,7 +490,7 @@ document.addEventListener('click', e => {
         <li>Rerolling the shop is free once per round. Moving critters around is always free.</li>
         <li>The <b>front row</b> gets hit first. Put tough critters in front and shooters & healers in back. <b>Flyers</b> fly over and hit the back row!</li>
         <li><b>Melee beats Ranged, Ranged beats Flyers, Flyers beat Melee.</b></li>
-        <li>2 or 3 critters from the same <b>family</b> (🦖🤖🟢🐔) give a bonus.</li>
+        <li>2 or 3 squads from the same <b>family</b> (🦖🤖🟢🐔👻) give a bonus.</li>
         <li>Your army can grow by one squad every round (up to 7 squads).</li>
         <li>Lost the last round? You get <b>+1 bonus action</b> to come back!</li>
         <li>Every game you get a <b>random commander</b> with a special power.</li></ol>
@@ -497,10 +505,10 @@ document.addEventListener('click', e => {
     case 'passGo': go('build'); break;
     case 'shopInfo': shopInfo(+d.i); break;
     case 'recruit': {
-      const k = +d.i, id = p.shop[k];
-      if (!id || p.actions <= 0 || p.army.length >= armyCap(p, G.round)) return;
+      const k = +d.i, id = p.shop[k], freeRec = p.cmd === 'waffles' && !p.usedFreeRec;
+      if (!id || (p.actions <= 0 && !freeRec) || p.army.length >= armyCap(p, G.round)) return;
       const u = placeNew(p.army, id); if (!u) { toast('No room!'); return; }
-      p.shop[k] = null; spend(p); sfx('pop'); closeModal(); toast(`${squadSize(id)} ${UNITS[id].name}s join your army!`); save(); RENDER.build();
+      p.shop[k] = null; if (freeRec) p.usedFreeRec = true; else spend(p); sfx('pop'); closeModal(); toast(`${squadSize(id)} ${UNITS[id].name}s join your army!`); save(); RENDER.build();
       break;
     }
     case 'reroll': if (p.rerolls > 0) { p.rerolls--; p.shop = rollShop(G.round, p.shop.length); sfx('flip'); save(); RENDER.build(); } break;

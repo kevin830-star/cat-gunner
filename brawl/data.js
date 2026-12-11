@@ -29,6 +29,7 @@ const FAMILIES = {
   robo:  { name: 'Robo Rumble', icon: '🤖', color: '#8fb4d9', dark: '#3d5f8a', text: '2: +20% attack · 3+: +40% attack' },
   goo:   { name: 'Goo Gang',    icon: '🟢', color: '#b6e85a', dark: '#5f8f12', text: '2: team heals 2.5%/s · 3+: 4.5%/s' },
   flock: { name: 'Flock Force', icon: '🐔', color: '#ffcf3a', dark: '#c98a00', text: '2: +15% speed · 3+: +30% speed' },
+  spooky: { name: 'Spooky Squad', icon: '👻', color: '#c9b6ff', dark: '#5a3fa0', text: '2: 15% dodge · 3+: 25% dodge' },
 };
 
 // ---------- Units ----------
@@ -36,20 +37,20 @@ const FAMILIES = {
 // spd = attacks per second; abilities get much stronger at ★★★
 const UNITS = {
   // Tier 1
-  tinyrex:  { name: 'Tiny Rex',     fam: 'dino',  tier: 1, cls: 'melee',  role: 'Tank',   hp: 60, atk: 6,  spd: 0.8, taunt: true,
+  tinyrex:  { name: 'Tiny Rex',     fam: 'dino',  tier: 1, cls: 'melee',  role: 'Tank',   hp: 68, atk: 6,  spd: 0.8, taunt: true,
               ab: 'Taunt: enemies must hit it first.', ab3: '★★★ Takes 25% less damage.' },
   beepbot:  { name: 'Beep Bot',     fam: 'robo',  tier: 1, cls: 'ranged', role: 'Shooter', hp: 34, atk: 8, spd: 1.0,
               ab: 'Shoots from the back row.', ab3: '★★★ Double shot: every attack hits twice.' },
   blobby:   { name: 'Blobby',       fam: 'goo',   tier: 1, cls: 'ranged', role: 'Healer', hp: 34, atk: 3,  spd: 0.8, healer: true,
               ab: 'Heals the most hurt ally.', ab3: '★★★ Heals two allies at once.' },
-  flappy:   { name: 'Flappy',       fam: 'flock', tier: 1, cls: 'flyer',  role: 'Flyer',  hp: 28, atk: 5,  spd: 1.1,
+  flappy:   { name: 'Flappy',       fam: 'flock', tier: 1, cls: 'flyer',  role: 'Flyer',  hp: 32, atk: 6,  spd: 1.1,
               ab: 'Flies over the front row to peck the back row.', ab3: '★★★ Dodges 30% of attacks.' },
   // Tier 2
-  spikey:   { name: 'Spike-o-saur', fam: 'dino',  tier: 2, cls: 'melee',  role: 'Bruiser', hp: 72, atk: 9, spd: 0.8,
-              ab: 'Spikes: attackers take 25% of the damage back.', ab3: '★★★ Spikes reflect 50%.' },
+  spikey:   { name: 'Spike-o-saur', fam: 'dino',  tier: 2, cls: 'melee',  role: 'Bruiser', hp: 58, atk: 8, spd: 0.8,
+              ab: 'Spikes: attackers take 20% of the damage back.', ab3: '★★★ Spikes reflect 40%.' },
   zaptron:  { name: 'Zap-Tron',     fam: 'robo',  tier: 2, cls: 'ranged', role: 'Zapper', hp: 44, atk: 10, spd: 0.9,
               ab: 'Chain zap: also hits 1 nearby enemy for half.', ab3: '★★★ Chains to 2 more enemies.' },
-  snot:     { name: 'Snot Rocket',  fam: 'goo',   tier: 2, cls: 'ranged', role: 'Slower', hp: 40, atk: 8,  spd: 0.8,
+  snot:     { name: 'Snot Rocket',  fam: 'goo',   tier: 2, cls: 'ranged', role: 'Slower', hp: 56, atk: 11, spd: 0.8,
               ab: 'Gross! Slows the target by 35% for 2s.', ab3: '★★★ Splats the whole enemy row.' },
   turkey:   { name: 'Turbo Turkey', fam: 'flock', tier: 2, cls: 'melee',  role: 'Charger', hp: 50, atk: 10, spd: 1.0,
               ab: 'Charge: first hit does triple damage.', ab3: '★★★ First hit also stuns for 1.5s.' },
@@ -58,10 +59,25 @@ const UNITS = {
               ab: 'Taunt + heals 3% HP every second.', ab3: '★★★ Heals 6% every second.' },
   mecha:    { name: 'Mecha Max',    fam: 'robo',  tier: 3, cls: 'ranged', role: 'Laser',  hp: 78, atk: 13, spd: 0.6,
               ab: 'Laser beam hits a whole enemy row.', ab3: '★★★ Laser hits EVERY enemy.' },
-  gloop:    { name: 'King Gloop',   fam: 'goo',   tier: 3, cls: 'melee',  role: 'Splitter', hp: 110, atk: 10, spd: 0.7,
+  gloop:    { name: 'King Gloop',   fam: 'goo',   tier: 3, cls: 'melee',  role: 'Splitter', hp: 130, atk: 11, spd: 0.7,
               ab: 'When defeated, splits into 2 Gloop Jrs.', ab3: '★★★ Splits into 3 Gloop Jrs.' },
-  cluck:    { name: 'Captain Cluck', fam: 'flock', tier: 3, cls: 'flyer', role: 'Bomber', hp: 75, atk: 12, spd: 1.0,
+  cluck:    { name: 'Captain Cluck', fam: 'flock', tier: 3, cls: 'flyer', role: 'Bomber', hp: 66, atk: 9, spd: 1.0,
               ab: 'Every 3rd attack drops eggs on the whole back row.', ab3: '★★★ Eggs every 2nd attack.' },
+  // ---------- more brawlers ----------
+  drillbot: { name: 'Drill Bot',    fam: 'robo',  tier: 1, cls: 'melee',  role: 'Driller', hp: 38, atk: 6, spd: 0.9,
+              ab: 'Drills through shields and does +50% damage to taunting tanks.', ab3: '★★★ Double damage to tanks.' },
+  sticky:   { name: 'Sticky Slime', fam: 'goo',   tier: 1, cls: 'melee',  role: 'Sticky Tank', hp: 52, atk: 3, spd: 0.8, taunt: true,
+              ab: 'Taunt. Anyone who hits it gets stuck (slowed).', ab3: '★★★ Also takes 20% less damage.' },
+  boo:      { name: 'Boo Buddy',    fam: 'spooky', tier: 1, cls: 'flyer', role: 'Ghost',  hp: 26, atk: 6, spd: 1.0,
+              ab: 'Floats to the back row. Dodges 25% of attacks.', ab3: '★★★ Dodges 45% of attacks.' },
+  ptero:    { name: 'Ptero Pal',    fam: 'dino',  tier: 2, cls: 'flyer',  role: 'Swooper', hp: 46, atk: 6, spd: 0.9,
+              ab: 'Swoops down and hits 2 back-row enemies at once.', ab3: '★★★ Hits 3 back-row enemies.' },
+  goose:    { name: 'Goose Guard',  fam: 'flock', tier: 2, cls: 'melee',  role: 'Honker', hp: 72, atk: 8, spd: 0.9,
+              ab: 'HONK! Every 4th attack stuns its target for 1s.', ab3: '★★★ HONK stuns the whole enemy front row.' },
+  mummy:    { name: 'Mummy Wrap',   fam: 'spooky', tier: 2, cls: 'melee', role: 'Curser', hp: 66, atk: 8, spd: 0.8,
+              ab: 'Curse: its target deals 25% less damage for 3s.', ab3: '★★★ Curses the whole enemy row.' },
+  fangs:    { name: 'Count Fangs',  fam: 'spooky', tier: 3, cls: 'melee', role: 'Vampire', hp: 118, atk: 15, spd: 0.8,
+              ab: 'Vampire bite: heals 50% of the damage it deals.', ab3: '★★★ Heals 100% of the damage it deals.' },
 };
 const squadSize = id => (UNITS[id] ? RULES.squad[UNITS[id].tier] : 1);
 // spawned units (not in the shop)
@@ -85,6 +101,15 @@ const COMMANDERS = [
   { id: 'snooze',  name: 'Sir Snooze',        face: '😴', text: 'Enemies start every battle asleep for 2 seconds.' },
   { id: 'muscles', name: 'Ms. Muscles',       face: '💪', text: 'All your units get +15% attack.' },
   { id: 'gizmo',   name: 'The Great Gizmo',   face: '🎩', text: '+1 extra action every 3rd round.' },
+  // ---------- more commanders ----------
+  { id: 'confetti', name: 'Captain Confetti', face: '🎉', text: 'Every time one of your squads is wiped out, your army gets +10% attack.' },
+  { id: 'waffles',  name: 'Chef Waffles',     face: '🧇', text: 'Your first recruit each round is free.' },
+  { id: 'mystery',  name: 'Madame Mystery',   face: '🔮', text: 'Scouting is always free.' },
+  { id: 'grumpy',   name: 'Grumpy Gus',       face: '😠', text: 'Your brawlers do +25% damage when they are below half HP.' },
+  { id: 'lightning', name: 'Lady Lightning',  face: '⚡', text: 'At the start of every battle, lightning zaps 6 random enemies.' },
+  { id: 'unicorn',  name: 'Uncle Unicorn',    face: '🦄', text: 'Your small squads (×10) get +25% HP.' },
+  { id: 'bigboss',  name: 'Big Boss Bob',     face: '🧔', text: 'Your big squads (×3) get +20% HP and attack.' },
+  { id: 'disco',    name: 'DJ Disco',         face: '🪩', text: 'Groovy beats: all your brawlers heal 1.5% HP every second.' },
 ];
 
 // ---------- Tactic cards (last for one battle) ----------
