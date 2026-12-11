@@ -310,33 +310,23 @@ function battleFrame(t, dt) {
     const tierK = sizeK(u.n || 1) * (1 + (u.lvl - 1) * 0.06) * (u.jr != null ? 0.6 : 1);
     Doodle.draw(ctx, u.id, p.x, p.y, size * tierK, t, { seed: +u.uid.slice(1) + 1, flip: u.side === 1, lunge: Math.sin(a.lunge * Math.PI), hurt: a.hurt > 0.5, dead: !u.alive,
       alpha: u.alive ? (u.sleepT > 0 ? 0.6 : 1) : Math.max(0, 1 - a.deadT), attack: a.lunge > 0 });
-    u._p = p; u._k = tierK;
-  }
-  // every brawler has its own HP bar (drawn after all critters so none get hidden)
-  for (const { u } of order) {
-    if (!u.alive || !u._p) continue;
-    const p = u._p, cell = (u.n >= 10 ? 0.038 : u.n >= 5 ? 0.055 : u.n >= 3 ? 0.075 : 0.2) * W;
-    const bw = Math.max(9, Math.min(size * u._k * 0.75, cell * 0.82)), bh = u.n >= 10 ? 3.5 : 4.5, bx = p.x - bw / 2, by = p.y - size * u._k * 1.02 - bh;
-    const f = Math.max(0, u.hp / u.maxHp);
-    ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = f > 0.5 ? '#4cc94a' : f > 0.25 ? '#ffc21a' : '#ff3d3d'; ctx.fillRect(bx, by, bw * f, bh);
-    if (u.shield > 0) { ctx.fillStyle = '#5ab8ff'; ctx.fillRect(bx, by - 2, bw * Math.min(1, u.shield / u.maxHp), 2); }
-    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
-    if (u.stunT > 0) { ctx.font = '11px sans-serif'; ctx.fillText('💫', p.x - 6, by - 2); }
+    if (u.stunT > 0) { ctx.font = '11px sans-serif'; ctx.fillText('💫', p.x - 6, p.y - size * tierK); }
   }
   // one HP bar per squad, with how many brawlers are still standing
   const squads = {};
   for (const u of B.units) { const q = squads[u.squad] || (squads[u.squad] = { hp: 0, max: 0, shield: 0, alive: 0, u, sleep: false }); q.hp += Math.max(0, u.hp); q.max += u.maxHp; q.shield += u.shield; if (u.alive) q.alive++; if (u.alive && u.sleepT > 0) q.sleep = true; }
   for (const key in squads) {
     const q = squads[key]; if (!q.alive) continue;
-    const c = slotCenter(q.u, W, H), tx = c.x, ty = c.y - H * SLOT_GAP * 0.5 - 14;
-    const label = `×${q.alive}`;
-    ctx.font = '13px Bangers, "Comic Sans MS", cursive'; ctx.textAlign = 'center';
-    const tw = ctx.measureText(label).width + 10;
-    ctx.fillStyle = '#fff3a0'; ctx.fillRect(tx - tw / 2, ty - 11, tw, 14); ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1.5; ctx.strokeRect(tx - tw / 2, ty - 11, tw, 14);
-    ctx.fillStyle = '#1a1a1a'; ctx.fillText(label, tx, ty); ctx.textAlign = 'left';
-    if (q.u.lvl > 1 && q.u.def.tier) for (let k = 0; k < q.u.lvl; k++) Doodle.star(ctx, tx + tw / 2 + 6 + k * 10, ty - 4, 4.5);
-    if (q.sleep) { ctx.fillStyle = '#3fa0ff'; ctx.fillText('Zzz', tx - tw / 2 - 24, ty); }
+    const c = slotCenter(q.u, W, H), bw = Math.min(W * 0.17, 80), bx = c.x - bw / 2, by = c.y - H * SLOT_GAP * 0.5 - 4;
+    const f = q.hp / q.max;
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, 9);
+    ctx.fillStyle = f > 0.5 ? '#6fd46a' : f > 0.25 ? '#ffd23a' : '#ff4a4a'; ctx.fillRect(bx, by, bw * f, 9);
+    if (q.shield > 0) { ctx.fillStyle = '#8fd0ff'; ctx.fillRect(bx, by - 4, bw * Math.min(1, q.shield / q.max), 3); }
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 9);
+    ctx.font = '12px Bangers, "Comic Sans MS", cursive'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff';
+    ctx.strokeText(`×${q.alive}`, c.x, by + 8.5); ctx.fillStyle = '#1a1a1a'; ctx.fillText(`×${q.alive}`, c.x, by + 8.5); ctx.textAlign = 'left';
+    if (q.u.lvl > 1 && q.u.def.tier) for (let k = 0; k < q.u.lvl; k++) Doodle.star(ctx, bx + 5 + k * 10, by - 7, 4.5);
+    if (q.sleep) { ctx.fillStyle = '#3fa0ff'; ctx.font = '13px Bangers, cursive'; ctx.fillText('Zzz', bx + bw - 22, by - 3); }
   }
   // effects
   for (let i = BT.fx.length - 1; i >= 0; i--) {
@@ -487,7 +477,7 @@ document.addEventListener('click', e => {
       modal(`<h2>📖 How to play</h2><ol class="howto">
         <li>Both players have <b>3 hearts ❤️</b>. Lose a battle → lose <b>1 heart</b>. Lose all 3 → you lose!</li>
         <li>Each round you get <b>3 actions ✏️</b>: <b>recruit</b> a squad from the shop, <b>upgrade</b> a squad (⭐ → ⭐⭐ → ⭐⭐⭐ unlocks a super power), play a <b>tactic</b> card, or <b>scout</b> the enemy.</li>
-        <li>Every brawler has its <b>own HP bar</b>. When one runs out, only that one falls and the rest of its squad keeps fighting.</li>
+        <li>Every brawler has its own HP: when one runs out, only that one falls and the rest of its squad keeps fighting. The bar above a squad shows the whole squad's HP.</li>
         <li>Brawlers come in <b>squads</b>: small, weak ones come in groups of <b>10</b>, bigger ones in <b>5</b>, and the biggest, strongest ones in <b>3</b>. Watch out: lasers, eggs and splats hit lots of small brawlers at once!</li>
         <li>Rerolling the shop is free once per round. Moving critters around is always free.</li>
         <li>The <b>front row</b> gets hit first. Put tough critters in front and shooters & healers in back. <b>Flyers</b> fly over and hit the back row!</li>
