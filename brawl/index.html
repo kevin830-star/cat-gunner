@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf5">
+<title>Doodle Brawl!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Patrick+Hand&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Title -->
+  <section class="screen" id="s-title">
+    <div class="panel title-panel">
+      <div class="caption">A homemade comic by YOU</div>
+      <h1 class="logo">DOODLE<br><span>BRAWL!</span></h1>
+      <canvas class="doodles" id="titleCv"></canvas>
+      <p class="tag">Build a silly army. Watch it brawl. Last one with hearts wins!</p>
+    </div>
+    <div class="btns">
+      <button class="btn big" data-act="continue" id="btnContinue" style="display:none">▶ Continue game</button>
+      <button class="btn big red" data-act="setupBot">🤖 vs Bot</button>
+      <button class="btn big blue" data-act="setupFriend">🧑‍🤝‍🧑 vs Friend</button>
+      <button class="btn" data-act="howto">📖 How to play</button>
+      <a class="btn ghost" href="../">🏠 Back to game lobby</a>
+    </div>
+  </section>
+
+  <!-- Commanders dealt -->
+  <section class="screen" id="s-deal">
+    <div class="caption big">Your commanders have been dealt!</div>
+    <div class="deal" id="dealCards"></div>
+    <button class="btn big red" data-act="startGame">Let's BRAWL! 💥</button>
+  </section>
+
+  <!-- Pass the device -->
+  <section class="screen" id="s-pass">
+    <div class="panel pass-panel">
+      <div class="caption">Meanwhile…</div>
+      <h2 id="passTitle"></h2>
+      <p id="passText"></p>
+      <div class="nopeek">🙈</div>
+      <button class="btn big" data-act="passGo" id="passBtn">I'm ready!</button>
+    </div>
+  </section>
+
+  <!-- Build -->
+  <section class="screen" id="s-build">
+    <div class="topline" id="buildTop"></div>
+    <div class="panel shop-panel">
+      <div class="phead"><b>🛒 Shop</b><span class="hint">tap a critter to see it</span><button class="btn tiny" data-act="reroll" id="btnReroll"></button></div>
+      <div class="shop" id="shop"></div>
+    </div>
+    <div class="panel army-panel">
+      <div class="phead"><b>⚔️ Your army</b><span class="hint" id="slotInfo"></span></div>
+      <div class="rowlabel">BACK ROW <small>(safe spot for shooters & healers)</small></div>
+      <div class="armyrow back" id="rowBack"></div>
+      <div class="rowlabel">FRONT ROW <small>(gets hit first)</small> <span class="enemy">enemy this way ➜</span></div>
+      <div class="armyrow front" id="rowFront"></div>
+      <div class="selinfo" id="selInfo"></div>
+      <div class="fams" id="famInfo"></div>
+    </div>
+    <div class="actbar">
+      <button class="btn" data-act="tactic" id="btnTactic">🃏 Tactic</button>
+      <button class="btn" data-act="scout" id="btnScout">🔍 Scout</button>
+      <button class="btn green big" data-act="ready" id="btnReady">✅ Ready!</button>
+    </div>
+  </section>
+
+  <!-- Battle -->
+  <section class="screen" id="s-battle">
+    <div class="topline" id="battleTop"></div>
+    <div class="panel battle-panel"><canvas id="battleCv"></canvas><div class="bcap" id="battleCap"></div></div>
+    <div class="actbar">
+      <button class="btn" data-act="speed" id="btnSpeed">⏩ 1×</button>
+      <button class="btn" data-act="skip">⏭️ Skip</button>
+    </div>
+    <div class="log" id="battleLog"></div>
+  </section>
+
+</div>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="../shared/sound.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

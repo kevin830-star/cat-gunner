@@ -11,6 +11,7 @@
 | 🐱 猫咪保卫战 | 俯视角射击、守护猫窝、武器合成、道具升级、头目战 | 中文（识字、偏旁、词语、成语、古诗、读音） | [`cat/`](cat/README.md) |
 | 🐾 宠物学院大乱斗 | 收集宠物、回合制对战、属性克制、必杀技、升级 | 中文 + 数学（一到六年级） | `pets/` |
 | 🚀 口算火箭 | 答题开火箭：星球闯关、60 秒冲刺、智能练习、火箭皮肤 | 12×12 以内乘法、除法的速度和准确度 | `math/` |
+| 💥 Doodle Brawl! | 组建涂鸦军队、自动对战；可以打电脑或双人对战（英文界面） | 策略思考 | `brawl/` |
 
 ## 🐾 宠物学院大乱斗（第 3 版）
 
@@ -63,11 +64,25 @@
 - **🚀 火箭机库**：用金币解锁 8 种火箭（海洋蓝、熊猫号、西瓜号、猫咪号、彩虹号、黄金号、星河号）。
 - 每个孩子一个玩家，进度分开保存；如果「宠物学院」里已经有玩家，可以一键用同样的名字创建。
 
+## 💥 Doodle Brawl!（英文界面）
+
+An original army-building auto-battler drawn like a homemade kid comic (wobbly marker lines on notebook paper, comic panels, "POW! BONK! KA-BLAM!").
+
+- **1 or 2 players:** play a bot (Easy / Normal / Hard) or a friend on the same device (pass-the-device screens keep armies secret).
+- **3 hearts each.** Each round both players secretly build, then the armies auto-brawl. The loser loses **exactly 1 heart** (a tie costs nobody a heart). Lose all 3 and you're out.
+- **3 actions per round:** recruit a critter from the shop, upgrade one (★ → ★★ → ★★★ unlocks its super power), play a one-battle tactic card, or scout the enemy. Rerolling the shop (once) and moving critters are free. The loser of the last round gets +1 comeback action.
+- **Army grows** by one slot per round (3 → 7). Front row gets hit first; flyers fly over to hit the back row. Melee beats Ranged, Ranged beats Flyers, Flyers beat Melee.
+- **12 critters in 4 families** (🦖 Dino Dudes, 🤖 Robo Rumble, 🟢 Goo Gang, 🐔 Flock Force), 3 tiers; 2–3 of a family give a bonus.
+- **12 random commanders** (one dealt to each player every game), e.g. General Pickles, Professor Noodle, Granny Thunder, Baron Von Bounce, Sir Snooze.
+- Games are saved automatically and can be continued.
+- Files: `data.js` (units, commanders, tactics, rules), `engine.js` (battle simulation + bots), `art.js` (doodle drawing), `game.js` (screens).
+
 ## 文件结构
 
 ```
 index.html, lobby.css, lobby.js   游戏大厅
 math/                             口算火箭（index.html、style.css、game.js）
+brawl/                            Doodle Brawl!（data.js、engine.js、art.js、game.js）
 shared/zh-bank.js                 中文题库（宠物学院用，和 cat/data.js 里的题库相同）
 shared/sound.js                   合成音效（宠物学院用）
 cat/                              猫咪保卫战（完整独立：自己的 data.js、sound.js，预生成语音 voices/，

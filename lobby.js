@@ -127,6 +127,16 @@
     ctx.font = '900 18px sans-serif'; ctx.fillStyle = '#ffe14a'; ctx.fillText('⚡ 秒答！', w * 0.55, h * 0.86 + Math.sin(t * 4) * 3);
   }
 
+  // Doodle Brawl: two doodle armies trading comic hits
+  function drawBrawl(ctx, w, h, t) {
+    if (typeof Doodle === 'undefined') return;
+    const sz = h * 0.42, hit = Math.floor(t * 1.2) % 2;
+    ['tinyrex', 'beepbot'].forEach((id, i) => Doodle.draw(ctx, id, w * (0.16 + i * 0.16), h * 0.92, sz * (i ? 0.9 : 1), t, { seed: i + 1, lunge: hit === 0 ? Math.max(0, Math.sin(t * 7.5)) : 0 }));
+    ['flappy', 'gloop'].forEach((id, i) => Doodle.draw(ctx, id, w * (0.84 - i * 0.16), h * 0.92, sz * (i ? 1 : 0.9), t, { seed: i + 5, flip: true, lunge: hit === 1 ? Math.max(0, Math.sin(t * 7.5)) : 0 }));
+    const words = ['POW!', 'BONK!', 'ZAP!', 'SPLAT!'];
+    Doodle.burst(ctx, w * (hit ? 0.38 : 0.62), h * 0.36, h * 0.2, words[Math.floor(t * 1.2) % 4], t);
+  }
+
   function drawSoon(ctx, w, h, t) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (let i = 0; i < 3; i++) {   // 剪影
@@ -159,6 +169,7 @@
       if (c.dataset.scene === 'cat') drawCat(ctx, w, h, t, dt);
       else if (c.dataset.scene === 'pets') drawPets(ctx, w, h, t, dt);
       else if (c.dataset.scene === 'math') drawMath(ctx, w, h, t, dt);
+      else if (c.dataset.scene === 'brawl') drawBrawl(ctx, w, h, t);
       else drawSoon(ctx, w, h, t);
     }
     requestAnimationFrame(loop);
@@ -187,6 +198,10 @@
     const run = JSON.parse(localStorage.getItem('catDefenseRun'));
     if (run && run.level >= 1) document.getElementById('saveCat').textContent = `💾 继续第 ${run.level} 关`;
   } catch (e) { /* 没有存档 */ }
+  try {
+    const db = JSON.parse(localStorage.getItem('doodleBrawl'));
+    if (db && db.players) document.getElementById('saveBrawl').textContent = `💾 Round ${db.round}: ${db.players.map(p => `${p.name} ${'❤️'.repeat(p.lives)}`).join(' vs ')}`;
+  } catch (e) { /* no save */ }
   try {
     const mr = JSON.parse(localStorage.getItem('mathRocket'));
     if (mr && mr.profiles && mr.profiles.length) document.getElementById('saveMath').textContent = '💾 ' + mr.profiles.map(p => `${p.avatar}${p.name}（冲刺最高 ${p.best} 分）`).join('　');

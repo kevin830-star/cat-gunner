@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ff9a3c">
 <title>学习游戏乐园</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lobby.css">
 </head>
 <body>
@@ -42,7 +43,6 @@
 
     <a class="gcard math" href="math/" data-game="math">
       <div class="shine"></div>
-      <span class="new">NEW</span>
       <canvas class="scene" data-scene="math"></canvas>
       <div class="body">
         <h2>口算火箭</h2>
@@ -51,6 +51,19 @@
         <div class="save" id="saveMath"></div>
       </div>
       <div class="play">开始玩 ▶</div>
+    </a>
+
+    <a class="gcard brawl" href="brawl/" data-game="brawl">
+      <div class="shine"></div>
+      <span class="new">NEW</span>
+      <canvas class="scene" data-scene="brawl"></canvas>
+      <div class="body">
+        <h2>Doodle Brawl!</h2>
+        <div class="tags"><span>🃏 Strategy</span><span>⚔️ Auto-battle</span><span>🧑‍🤝‍🧑 1-2 players</span></div>
+        <p>Build a silly doodle army, then watch it brawl! Play the bot or a friend. Last one with hearts wins. (English)</p>
+        <div class="save" id="saveBrawl"></div>
+      </div>
+      <div class="play">Play ▶</div>
     </a>
 
     <div class="gcard soon">
@@ -67,6 +80,7 @@
 
 <script src="cat/icons.js"></script>
 <script src="pets/art.js"></script>
+<script src="brawl/art.js"></script>
 <script src="lobby.js"></script>
 </body>
 </html>
