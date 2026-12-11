@@ -138,3 +138,7 @@ h1, h2, .caption, .btn, .logo { font-family: Bangers, "Comic Sans MS", cursive; 
 @keyframes hb { 30% { transform: scale(1.5) rotate(-15deg); } 60% { transform: scale(.8) rotate(10deg); } }
 .toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -160%); background: var(--yellow); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px 16px; border-radius: 10px; font-family: Bangers, cursive; letter-spacing: 1px; font-size: 20px; z-index: 60; transition: transform .25s; }
 .toast.show { transform: translate(-50%, 0); }
+
+/* squad size badges */
+.scard .sq, .slot .sq { position: absolute; top: 18px; left: 2px; font-family: Bangers, cursive; font-size: 13px; letter-spacing: .5px; background: #fff3a0; border: 2px solid var(--ink); border-radius: 7px; padding: 0 4px; transform: rotate(-6deg); line-height: 1.2; }
+.slot .sq { top: 2px; }

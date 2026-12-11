@@ -48,11 +48,12 @@ function makeBattle(sideA, sideB, round, seed = Math.floor(Math.random() * 1e9))
     B.flags[side].tactics = tactics;
     const famCount = {};
     for (const a of S.army) { const f = UNITS[a.id] && UNITS[a.id].fam; if (f) famCount[f] = (famCount[f] || 0) + 1; }
-    const list = S.army.map(a => spawnUnit(B, side, a.id, a.lvl, a.row, a.slot, S.cmd));
+    const list = [];
+    for (const a of S.army) { const n = squadSize(a.id); for (let m = 0; m < n; m++) list.push(spawnUnit(B, side, a.id, a.lvl, a.row, a.slot, S.cmd, n, m)); }
     if (tactics.includes('decoy')) {
       let slot = freeSlot(S.army, 'front');
       const d = spawnUnit(B, side, 'decoy', 1, 'front', slot < 0 ? 1.5 : slot, S.cmd);
-      d.maxHp = d.hp = (40 + 15 * round) * RULES.hpScale; list.push(d);
+      d.maxHp = d.hp = (40 + 15 * round) * RULES.hpScale * RULES.statScale; list.push(d);
     }
     for (const u of list) {
       const f = u.def.fam, n = famCount[f] || 0;
@@ -75,16 +76,22 @@ function makeBattle(sideA, sideB, round, seed = Math.floor(Math.random() * 1e9))
   // Pencil Strike
   [0, 1].forEach(side => {
     if (!B.flags[side].tactics.includes('strike')) return;
-    const foes = B.units.filter(u => u.side !== side);
-    for (let k = 0; k < 3 && foes.length; k++) { const t = rPick(B.r, foes); hurt(B, null, t, (18 + 6 * round) * 1.5, { kind: 'strike' }); }
+    const squads = [...new Set(B.units.filter(u => u.side !== side).map(u => u.squad))];
+    for (let k = 0; k < 3 && squads.length; k++) {
+      const sq = squads.splice(Math.floor(B.r() * squads.length), 1)[0], mem = B.units.filter(u => u.squad === sq);
+      mem.forEach(t => hurt(B, null, t, (18 + 6 * round) * 1.5 * RULES.statScale / mem.length, { kind: 'strike' }));
+    }
   });
   return B;
 }
-function spawnUnit(B, side, id, lvl, row, slot, cmd) {
-  const def = ALL_UNITS[id], m = RULES.levelMul[lvl] || 1;
+// n = squad size, m = member index; a squad's stats are shared between its members
+function spawnUnit(B, side, id, lvl, row, slot, cmd, n = 1, m = 0) {
+  const def = ALL_UNITS[id], lm = RULES.levelMul[lvl] || 1;
   const p3 = lvl >= 3 || (lvl >= 2 && cmd === 'sparkle');
-  const u = { id, def, side, lvl, row, slot, p3, cls: def.cls, maxHp: def.hp * m * RULES.hpScale, hp: def.hp * m * RULES.hpScale, atk: def.atk * m, spd: def.spd,
-    cd: 0.25 + B.r() * 0.5, alive: true, shield: 0, regen: 0, slowT: 0, stunT: 0, sleepT: 0, hits: 0, charged: false, uid: 'b' + B.units.length };
+  const k = RULES.statScale * (RULES.squadPower[def.tier] || 1) / n;
+  const u = { id, def, side, lvl, row, slot, p3, cls: def.cls, n, m, squad: `${side}:${row}:${slot}`,
+    maxHp: def.hp * lm * RULES.hpScale * k, hp: def.hp * lm * RULES.hpScale * k, atk: def.atk * lm * k, spd: def.spd,
+    cd: 0.25 + B.r() * (1 / Math.max(0.5, def.spd || 1)), alive: true, shield: 0, regen: 0, slowT: 0, stunT: 0, sleepT: 0, hits: 0, charged: false, uid: 'b' + B.units.length };
   if (id === 'chomp') u.regen = p3 ? 0.06 : 0.03;
   B.units.push(u);
   return u;
@@ -133,7 +140,8 @@ function die(B, u) {
   if (u.id === 'gloop') {
     const n = u.p3 ? 3 : 2;
     for (let k = 0; k < n; k++) {
-      const j = spawnUnit(B, u.side, 'gloopjr', u.lvl, u.row, u.slot + (k - (n - 1) / 2) * 0.35, B.cmds[u.side]);
+      const j = spawnUnit(B, u.side, 'gloopjr', u.lvl, u.row, u.slot, B.cmds[u.side], u.n, 0);
+      j.squad = u.squad; j.jr = k; j.parentM = u.m;
       j.cd = 0.6; B.events.push({ type: 'spawn', to: j, t: B.t });
     }
   }
@@ -151,13 +159,13 @@ function act(B, u) {
     case 'mecha': {
       const hit = u.p3 ? foes() : foes().filter(f => f.row === t.row);
       B.events.push({ type: 'laser', from: u, to: t, row: u.p3 ? 'all' : t.row, t: B.t });
-      hit.forEach(f => hurt(B, u, f, u.atk * 0.8, { kind: 'laser' }));
+      hit.forEach(f => hurt(B, u, f, u.atk * 0.6, { kind: 'laser' }));
       return;
     }
     case 'zaptron': {
       hurt(B, u, t, u.atk);
       const others = foes().filter(f => f !== t).sort((a, b) => Math.abs(a.slot - t.slot) - Math.abs(b.slot - t.slot)).slice(0, u.p3 ? 3 : 1);
-      others.forEach(f => { B.events.push({ type: 'zap', from: t, to: f, t: B.t }); hurt(B, u, f, u.atk * 0.5, { kind: 'zap' }); });
+      others.forEach(f => { B.events.push({ type: 'zap', from: t, to: f, t: B.t }); hurt(B, u, f, u.atk * 0.4, { kind: 'zap' }); });
       return;
     }
     case 'snot': {

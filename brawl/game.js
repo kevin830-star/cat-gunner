@@ -59,8 +59,11 @@ function paintCanvases(root, t) {
     const d = Math.min(2, window.devicePixelRatio || 1);
     if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
     const ctx = c.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
-    const tier = (ALL_UNITS[c.dataset.unit] || {}).tier || 1;
-    Doodle.draw(ctx, c.dataset.unit, w / 2, h - 4, Math.min(w * 0.7, h * (0.62 + tier * 0.06)), t, { seed: +(c.dataset.seed || 1), flip: c.dataset.flip === '1' });
+    const tier = (ALL_UNITS[c.dataset.unit] || {}).tier || 1, crowd = c.dataset.crowd === '1';
+    if (crowd) {   // a squad: three overlapping critters
+      const sz = Math.min(w * 0.48, h * 0.62);
+      [[-0.24, 0.0], [0.24, 0.0], [0, 0.12]].forEach(([dx, dy], k) => Doodle.draw(ctx, c.dataset.unit, w / 2 + dx * w, h - 4 - (0.12 - dy) * h, sz, t, { seed: +(c.dataset.seed || 1) + k, flip: c.dataset.flip === '1' }));
+    } else Doodle.draw(ctx, c.dataset.unit, w / 2, h - 4, Math.min(w * 0.7, h * (0.62 + tier * 0.06)), t, { seed: +(c.dataset.seed || 1), flip: c.dataset.flip === '1' });
   }
 }
 
@@ -150,15 +153,15 @@ RENDER.build = () => {
   // shop
   $('#shop').className = 'shop' + (p.shop.length === 5 ? ' five' : '');
   $('#shop').innerHTML = p.shop.map((id, k) => id ? `<div class="scard" data-act="shopInfo" data-i="${k}"><span class="tier">${'★'.repeat(UNITS[id].tier)}</span><span class="fi">${FAMILIES[UNITS[id].fam].icon}</span>
-      <canvas data-unit="${id}" data-seed="${k + 3}"></canvas><b>${UNITS[id].name}</b>${UNITS[id].role}</div>` : '<div class="scard sold"><canvas></canvas><b>&nbsp;</b>&nbsp;</div>').join('');
+      <canvas data-unit="${id}" data-seed="${k + 3}" data-crowd="1"></canvas><span class="sq">×${squadSize(id)}</span><b>${UNITS[id].name}</b>${UNITS[id].role}</div>` : '<div class="scard sold"><canvas></canvas><b>&nbsp;</b>&nbsp;</div>').join('');
   $('#btnReroll').textContent = `🔄 Reroll (${p.rerolls} free)`;
   $('#btnReroll').disabled = p.rerolls <= 0;
   // army
-  $('#slotInfo').textContent = `${p.army.length} / ${cap} critters`;
+  $('#slotInfo').textContent = `${p.army.length} / ${cap} squads · ${p.army.reduce((a, u) => a + squadSize(u.id), 0)} brawlers`;
   const slotHtml = (row, s) => {
     const u = p.army.find(x => x.row === row && x.slot === s);
-    if (u) return `<div class="slot full ${sel === u.uid ? 'sel' : ''}" data-act="slot" data-row="${row}" data-slot="${s}"><canvas data-unit="${u.id}" data-seed="${s + (row === 'front' ? 10 : 20)}"></canvas>
-      <div class="stars">${'⭐'.repeat(u.lvl)}</div>${UNITS[u.id].name}</div>`;
+    if (u) return `<div class="slot full ${sel === u.uid ? 'sel' : ''}" data-act="slot" data-row="${row}" data-slot="${s}"><canvas data-unit="${u.id}" data-seed="${s + (row === 'front' ? 10 : 20)}" data-crowd="1"></canvas>
+      <span class="sq">×${squadSize(u.id)}</span><div class="stars">${'⭐'.repeat(u.lvl)}</div>${UNITS[u.id].name}</div>`;
     return `<div class="slot empty ${sel ? 'target' : ''}" data-act="slot" data-row="${row}" data-slot="${s}"></div>`;
   };
   $('#rowBack').innerHTML = '<div></div>' + [0, 1, 2].map(s => slotHtml('back', s)).join('');
@@ -168,8 +171,8 @@ RENDER.build = () => {
   if (su) {
     const d = UNITS[su.id], free = p.cmd === 'noodle' && !p.usedFreeUp;
     const p3 = su.lvl >= 3 || (su.lvl >= 2 && p.cmd === 'sparkle');
-    $('#selInfo').innerHTML = `<div class="selbox"><b>${d.name}</b> ${'⭐'.repeat(su.lvl)} · ${FAMILIES[d.fam].icon} ${d.role}<br>${d.ab} <i style="color:${p3 ? '#1a8a1a' : '#888'}">${d.ab3}${p3 ? ' (ON!)' : ''}</i>
-      <div class="row"><button class="btn tiny" data-act="upgrade" ${su.lvl >= 3 || (p.actions <= 0 && !free) ? 'disabled' : ''}>⬆️ Upgrade ${su.lvl >= 3 ? '(max)' : free ? '(FREE!)' : '(1 ✏️)'}</button>
+    $('#selInfo').innerHTML = `<div class="selbox"><b>${d.name} ×${squadSize(su.id)}</b> ${'⭐'.repeat(su.lvl)} · ${FAMILIES[d.fam].icon} ${d.role}<br>${d.ab} <i style="color:${p3 ? '#1a8a1a' : '#888'}">${d.ab3}${p3 ? ' (ON!)' : ''}</i>
+      <div class="row"><button class="btn tiny" data-act="upgrade" ${su.lvl >= 3 || (p.actions <= 0 && !free) ? 'disabled' : ''}>⬆️ Upgrade squad ${su.lvl >= 3 ? '(max)' : free ? '(FREE!)' : '(1 ✏️)'}</button>
       <button class="btn tiny ghost" data-act="dismiss">🗑️ Dismiss</button><button class="btn tiny ghost" data-act="unsel">Done</button></div>
       <small>Tip: tap an empty slot or another critter to move or swap.</small></div>`;
   } else $('#selInfo').innerHTML = '';
@@ -186,13 +189,15 @@ function spend(p, n = 1) { p.actions -= n; p.spent = (p.spent || 0) + n; sfx('pe
 function shopInfo(k) {
   const p = G.players[builder], id = p.shop[k]; if (!id) return;
   const d = UNITS[id], cap = armyCap(p, G.round), full = p.army.length >= cap;
-  modal(`<canvas class="big" data-unit="${id}" data-seed="${k + 3}"></canvas><h2>${d.name}</h2>
-    <p>${FAMILIES[d.fam].icon} ${FAMILIES[d.fam].name} · ${d.role} · Tier ${'★'.repeat(d.tier)}</p>
-    <div class="stats"><span>❤️ ${d.hp * RULES.hpScale}</span><span>⚔️ ${d.atk}</span><span>⚡ ${d.spd}/s</span><span>${{ melee: '🥊 Melee', ranged: '🏹 Ranged', flyer: '🪽 Flyer' }[d.cls]}</span></div>
+  const n = squadSize(id), per = RULES.statScale * (RULES.squadPower[d.tier] || 1) / n;
+  modal(`<canvas class="big" data-unit="${id}" data-seed="${k + 3}" data-crowd="1"></canvas><h2>${d.name} ×${n}</h2>
+    <p>${FAMILIES[d.fam].icon} ${FAMILIES[d.fam].name} · ${d.role} · Tier ${'★'.repeat(d.tier)}<br><b>Comes as a squad of ${n}</b> ${n === 10 ? '(small & weak, but lots of them!)' : n === 5 ? '(medium-sized squad)' : '(big & strong!)'}</p>
+    <div class="stats"><span>Each: ❤️ ${Math.round(d.hp * RULES.hpScale * per)}</span><span>⚔️ ${Math.round(d.atk * per)}</span><span>⚡ ${d.spd}/s</span><span>${{ melee: '🥊 Melee', ranged: '🏹 Ranged', flyer: '🪽 Flyer' }[d.cls]}</span></div>
+    <div class="stats"><span>Whole squad: ❤️ ${Math.round(d.hp * RULES.hpScale * per * n)} · ⚔️ ${Math.round(d.atk * per * n)}</span></div>
     <p>${d.ab}<br><i>${d.ab3}</i></p>
     <p class="hint">${{ melee: 'Melee beats Ranged', ranged: 'Ranged beats Flyers', flyer: 'Flyers beat Melee' }[d.cls]} (×1.4 damage)</p>
     <div class="row"><button class="btn ghost" data-act="close">Back</button>
-    <button class="btn red" data-act="recruit" data-i="${k}" ${p.actions <= 0 || full ? 'disabled' : ''}>${full ? 'Army full!' : p.actions <= 0 ? 'No actions left' : 'Recruit! (1 ✏️)'}</button></div>`);
+    <button class="btn red" data-act="recruit" data-i="${k}" ${p.actions <= 0 || full ? 'disabled' : ''}>${full ? 'Army full!' : p.actions <= 0 ? 'No actions left' : `Recruit ${n}! (1 ✏️)`}</button></div>`);
 }
 function slotTap(row, slot) {
   const p = G.players[builder];
@@ -210,7 +215,7 @@ function tacticModal() {
     <div class="row"><button class="btn ghost" data-act="close">Never mind</button></div>`);
 }
 function miniArmy(army) {
-  return `<div class="mini-army">${['front', 'back'].flatMap(row => army.filter(u => u.row === row).map(u => `<div><canvas data-unit="${u.id}" data-seed="${u.slot + 2}" data-flip="1"></canvas>${UNITS[u.id].name} ${'⭐'.repeat(u.lvl)}<br><small>${row}</small></div>`)).join('') || '<p>Nobody yet!</p>'}</div>`;
+  return `<div class="mini-army">${['front', 'back'].flatMap(row => army.filter(u => u.row === row).map(u => `<div><canvas data-unit="${u.id}" data-seed="${u.slot + 2}" data-flip="1" data-crowd="1"></canvas>${UNITS[u.id].name} ×${squadSize(u.id)} ${'⭐'.repeat(u.lvl)}<br><small>${row}</small></div>`)).join('') || '<p>Nobody yet!</p>'}</div>`;
 }
 function scoutModal() {
   const p = G.players[builder], o = G.players[1 - builder];
@@ -251,20 +256,33 @@ function startBattle() {
   sfx('boom');
 }
 // each row is centred vertically, in slot order
+// each row's squads are centred vertically (in slot order); squad members stand in a little cluster
+const SLOT_GAP = 0.22;
 function layoutRows(B) {
+  B.slotY = {};
   for (const side of [0, 1]) for (const row of ['front', 'back']) {
-    const list = B.units.filter(u => u.side === side && u.row === row).sort((a, b) => a.slot - b.slot);
-    list.forEach((u, i) => { u.vy = 0.6 + (i - (list.length - 1) / 2) * 0.19; });
+    const slots = [...new Set(B.units.filter(u => u.side === side && u.row === row).map(u => u.slot))].sort((a, b) => a - b);
+    slots.forEach((sl, i) => { B.slotY[`${side}:${row}:${sl}`] = 0.6 + (i - (slots.length - 1) / 2) * SLOT_GAP; });
   }
 }
-function unitPos(u, W, H) {
+const sizeK = n => (n >= 10 ? 0.42 : n >= 5 ? 0.55 : n >= 3 ? 0.72 : 0.9);
+function memberOffset(n, m) {
+  const cols = n >= 10 ? 5 : n >= 5 ? 3 : n >= 3 ? 2 : 1, rows = Math.ceil(n / cols);
+  const r = Math.floor(m / cols), c = m % cols, inRow = r === rows - 1 ? n - r * cols : cols;
+  const cw = n >= 10 ? 0.038 : n >= 5 ? 0.055 : 0.075, ch = n >= 10 ? 0.085 : n >= 5 ? 0.085 : 0.09;
+  return { dx: (c - (inRow - 1) / 2) * cw, dy: (r - (rows - 1) / 2) * ch };
+}
+function slotCenter(u, W, H) {
   const left = u.side === 0;
-  const colX = u.row === 'front' ? (left ? 0.38 : 0.62) : (left ? 0.13 : 0.87);
-  if (u.vy == null) {   // spawned mid-battle (Gloop Jrs): next to the unit with the closest slot
-    const near = BT.B.units.filter(x => x.side === u.side && x.row === u.row && x.vy != null).sort((a, b) => Math.abs(a.slot - u.slot) - Math.abs(b.slot - u.slot))[0];
-    u.vy = near ? near.vy + (u.slot - near.slot) * 0.19 : 0.6;
-  }
-  return { x: W * colX, y: H * u.vy };
+  const colX = u.row === 'front' ? (left ? 0.36 : 0.64) : (left ? 0.13 : 0.87);
+  const y = BT.B.slotY[u.squad] != null ? BT.B.slotY[u.squad] : 0.6;
+  return { x: W * colX, y: H * y };
+}
+function unitPos(u, W, H) {
+  const c = slotCenter(u, W, H);
+  const o = memberOffset(u.n || 1, u.parentM != null ? u.parentM : u.m || 0);
+  const jr = u.jr != null ? { dx: (u.jr - 1) * 0.025, dy: 0.02 } : { dx: 0, dy: 0 };
+  return { x: c.x + (o.dx + jr.dx) * W * (u.side === 0 ? 1 : -1), y: c.y + (o.dy + jr.dy) * H };
 }
 function battleFrame(t, dt) {
   const c = $('#battleCv'); const W = c.clientWidth, H = c.clientHeight; if (!W || !BT) return;
@@ -284,24 +302,41 @@ function battleFrame(t, dt) {
   ctx.globalAlpha = 0.12; ctx.fillStyle = COLORS[0]; ctx.fillRect(0, 0, W / 2, H); ctx.fillStyle = COLORS[1]; ctx.fillRect(W / 2, 0, W / 2, H); ctx.globalAlpha = 1;
   // units
   const size = Math.min(W * 0.2, H * 0.21);
-  for (const u of B.units) {
-    const p = unitPos(u, W, H), a = BT.anim[u.uid] || (BT.anim[u.uid] = { lunge: 0, hurt: 0, deadT: 0, spawn: 0 });
+  const order = B.units.map(u => ({ u, p: unitPos(u, W, H) })).sort((a, b) => a.p.y - b.p.y);
+  for (const { u, p } of order) {
+    const a = BT.anim[u.uid] || (BT.anim[u.uid] = { lunge: 0, hurt: 0, deadT: 0, spawn: 0 });
     a.lunge = Math.max(0, a.lunge - dt * 4 * BT.speed); a.hurt = Math.max(0, a.hurt - dt * 4);
     if (!u.alive) { a.deadT += dt; if (a.deadT > 1.2) continue; }
-    const tierK = 0.8 + (u.def.tier || 1) * 0.12 + (u.lvl - 1) * 0.05;
+    const tierK = sizeK(u.n || 1) * (1 + (u.lvl - 1) * 0.06) * (u.jr != null ? 0.6 : 1);
     Doodle.draw(ctx, u.id, p.x, p.y, size * tierK, t, { seed: +u.uid.slice(1) + 1, flip: u.side === 1, lunge: Math.sin(a.lunge * Math.PI), hurt: a.hurt > 0.5, dead: !u.alive,
       alpha: u.alive ? (u.sleepT > 0 ? 0.6 : 1) : Math.max(0, 1 - a.deadT), attack: a.lunge > 0 });
-    if (!u.alive) continue;
-    // hp bar, shield, stars, status
-    const bw = size * 0.9, bx = p.x - bw / 2, by = p.y - size * tierK * 1.1 - 8;
-    ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, 7);
-    ctx.fillStyle = u.hp / u.maxHp > 0.5 ? '#6fd46a' : u.hp / u.maxHp > 0.25 ? '#ffd23a' : '#ff4a4a'; ctx.fillRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 7);
-    if (u.shield > 0) { ctx.fillStyle = '#8fd0ff'; ctx.fillRect(bx, by - 4, bw * Math.min(1, u.shield / u.maxHp), 3); }
-    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 7);
-    if (u.lvl > 1 && u.def.tier) { for (let k = 0; k < u.lvl; k++) Doodle.star(ctx, bx + 6 + k * 11, by - 9, 5); }
-    if (u.sleepT > 0) { ctx.font = '16px Bangers, cursive'; ctx.fillStyle = '#3fa0ff'; ctx.fillText('Zzz', p.x + size * 0.3, by - 4); }
-    if (u.stunT > 0) { ctx.font = '16px sans-serif'; ctx.fillText('💫', p.x - 8, by - 6); }
-    if (u.slowT > 0) { ctx.font = '14px sans-serif'; ctx.fillText('🟢', p.x + bw / 2, by + 6); }
+    u._p = p; u._k = tierK;
+  }
+  // every brawler has its own HP bar (drawn after all critters so none get hidden)
+  for (const { u } of order) {
+    if (!u.alive || !u._p) continue;
+    const p = u._p, cell = (u.n >= 10 ? 0.038 : u.n >= 5 ? 0.055 : u.n >= 3 ? 0.075 : 0.2) * W;
+    const bw = Math.max(9, Math.min(size * u._k * 0.75, cell * 0.82)), bh = u.n >= 10 ? 3.5 : 4.5, bx = p.x - bw / 2, by = p.y - size * u._k * 1.02 - bh;
+    const f = Math.max(0, u.hp / u.maxHp);
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = f > 0.5 ? '#4cc94a' : f > 0.25 ? '#ffc21a' : '#ff3d3d'; ctx.fillRect(bx, by, bw * f, bh);
+    if (u.shield > 0) { ctx.fillStyle = '#5ab8ff'; ctx.fillRect(bx, by - 2, bw * Math.min(1, u.shield / u.maxHp), 2); }
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
+    if (u.stunT > 0) { ctx.font = '11px sans-serif'; ctx.fillText('💫', p.x - 6, by - 2); }
+  }
+  // one HP bar per squad, with how many brawlers are still standing
+  const squads = {};
+  for (const u of B.units) { const q = squads[u.squad] || (squads[u.squad] = { hp: 0, max: 0, shield: 0, alive: 0, u, sleep: false }); q.hp += Math.max(0, u.hp); q.max += u.maxHp; q.shield += u.shield; if (u.alive) q.alive++; if (u.alive && u.sleepT > 0) q.sleep = true; }
+  for (const key in squads) {
+    const q = squads[key]; if (!q.alive) continue;
+    const c = slotCenter(q.u, W, H), tx = c.x, ty = c.y - H * SLOT_GAP * 0.5 - 14;
+    const label = `×${q.alive}`;
+    ctx.font = '13px Bangers, "Comic Sans MS", cursive'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(label).width + 10;
+    ctx.fillStyle = '#fff3a0'; ctx.fillRect(tx - tw / 2, ty - 11, tw, 14); ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1.5; ctx.strokeRect(tx - tw / 2, ty - 11, tw, 14);
+    ctx.fillStyle = '#1a1a1a'; ctx.fillText(label, tx, ty); ctx.textAlign = 'left';
+    if (q.u.lvl > 1 && q.u.def.tier) for (let k = 0; k < q.u.lvl; k++) Doodle.star(ctx, tx + tw / 2 + 6 + k * 10, ty - 4, 4.5);
+    if (q.sleep) { ctx.fillStyle = '#3fa0ff'; ctx.fillText('Zzz', tx - tw / 2 - 24, ty); }
   }
   // effects
   for (let i = BT.fx.length - 1; i >= 0; i--) {
@@ -344,15 +379,18 @@ function onEvent(e, W, H) {
   } else if (e.type === 'hit') {
     const p = pos(e.to), a = BT.anim[e.to.uid] || (BT.anim[e.to.uid] = { lunge: 0, hurt: 0, deadT: 0 });
     a.hurt = 1;
-    fx({ type: 'num', text: '-' + e.amt, x: p.x + rand(-10, 10), y: p.y, size: e.crit ? 24 : 18, color: e.crit ? '#ff8a00' : '#ff4a4a', life: 0.8, max: 0.8 });
-    if (e.crit || e.amt > 40 || Math.random() < 0.12 || e.kind === 'charge' || e.kind === 'strike') {
+    const crowd = BT.B.units.length > 30;
+    if (!crowd || Math.random() < 0.3) fx({ type: 'num', text: '-' + e.amt, x: p.x + rand(-10, 10), y: p.y, size: e.crit ? 20 : 15, color: e.crit ? '#ff8a00' : '#ff4a4a', life: 0.7, max: 0.7 });
+    if ((e.crit && Math.random() < (crowd ? 0.06 : 0.3)) || Math.random() < (crowd ? 0.025 : 0.1) || ((e.kind === 'charge' || e.kind === 'strike') && Math.random() < 0.3)) {
       fx({ type: 'burst', x: p.x + rand(-14, 14), y: p.y - 20, r: e.kind === 'charge' || e.kind === 'strike' ? 34 : 26, word: e.kind === 'zap' ? 'ZAP!' : e.kind === 'snot' ? 'SPLAT!' : e.kind === 'egg' ? 'CRACK!' : e.kind === 'laser' ? 'BZZT!' : e.kind === 'spikes' ? 'OUCH!' : e.kind === 'strike' ? 'SCRIBBLE!' : pickR(SFX_WORDS), life: 0.55, max: 0.55 });
       sfx('thud');
     }
   } else if (e.type === 'heal') {
-    const p = pos(e.to); fx({ type: 'num', text: '+' + e.amt, x: p.x, y: p.y, size: 18, color: '#3fbf3f', life: 0.8, max: 0.8 }); sfx('heal');
+    const p = pos(e.to); if (BT.B.units.length <= 30 || Math.random() < 0.3) fx({ type: 'num', text: '+' + e.amt, x: p.x, y: p.y, size: 15, color: '#3fbf3f', life: 0.7, max: 0.7 }); sfx('heal');
   } else if (e.type === 'die') {
-    const p = pos(e.to); fx({ type: 'burst', x: p.x, y: p.y - 10, r: 36, word: 'K.O.!', life: 0.8, max: 0.8, color: '#ffb3b3' }); sfx('ko');
+    const p = pos(e.to);
+    if (e.to.n <= 3 || Math.random() < 0.25) fx({ type: 'burst', x: p.x, y: p.y - 10, r: e.to.n >= 10 ? 22 : 32, word: e.to.n >= 10 ? 'POOF!' : 'K.O.!', life: 0.7, max: 0.7, color: '#ffb3b3' });
+    sfx('ko');
   } else if (e.type === 'revive') {
     const p = pos(e.to); fx({ type: 'burst', x: p.x, y: p.y - 10, r: 36, word: 'BOING!', life: 0.9, max: 0.9, color: '#c9f2c0' }); sfx('boing');
     const a = BT.anim[e.to.uid]; if (a) a.deadT = 0;
@@ -360,7 +398,7 @@ function onEvent(e, W, H) {
     const p0 = pos(e.from), p1 = pos(e.to); fx({ type: 'beam', zig: true, color: '#ffd000', w: 3, x0: p0.x, y0: p0.y, x1: p1.x, y1: p1.y, life: 0.25, max: 0.25 }); sfx('zap');
   } else if (e.type === 'laser') {
     const p0 = pos(e.from), x1 = e.from.side === 0 ? W : 0;
-    const ys = e.row === 'all' ? [H * 0.35, H * 0.55, H * 0.75] : [pos(e.to).y];
+    const ys = e.row === 'all' ? [H * 0.35, H * 0.55, H * 0.75] : [slotCenter(e.to, W, H).y - H * 0.03];
     ys.forEach(y => fx({ type: 'beam', color: '#ff3d3d', w: 6, x0: p0.x, y0: p0.y, x1, y1: y, life: 0.35, max: 0.35 })); sfx('laser');
   } else if (e.type === 'eggs') {
     const side = e.side, x = side === 0 ? W * 0.13 : W * 0.87;
@@ -369,7 +407,7 @@ function onEvent(e, W, H) {
   } else if (e.type === 'miss') {
     const p = pos(e.to); fx({ type: 'num', text: 'MISS!', x: p.x, y: p.y, size: 18, color: '#3fa0ff', life: 0.7, max: 0.7 });
   } else if (e.type === 'spawn') {
-    const p = pos(e.to); fx({ type: 'burst', x: p.x, y: p.y, r: 22, word: 'BLOOP!', life: 0.5, max: 0.5, color: '#d8ff7a' });
+    const p = pos(e.to); if (Math.random() < 0.4) fx({ type: 'burst', x: p.x, y: p.y, r: 20, word: 'BLOOP!', life: 0.5, max: 0.5, color: '#d8ff7a' });
   } else if (e.type === 'granny') {
     fx({ type: 'burst', x: e.side === 0 ? W * 0.25 : W * 0.75, y: H * 0.15, r: 44, word: 'GRANNY POWER!', life: 1.2, max: 1.2, color: '#c9f2c0' }); sfx('heal');
   }
@@ -448,12 +486,14 @@ document.addEventListener('click', e => {
     case 'howto':
       modal(`<h2>📖 How to play</h2><ol class="howto">
         <li>Both players have <b>3 hearts ❤️</b>. Lose a battle → lose <b>1 heart</b>. Lose all 3 → you lose!</li>
-        <li>Each round you get <b>3 actions ✏️</b>: <b>recruit</b> a critter from the shop, <b>upgrade</b> one (⭐ → ⭐⭐ → ⭐⭐⭐ unlocks a super power), play a <b>tactic</b> card, or <b>scout</b> the enemy.</li>
+        <li>Each round you get <b>3 actions ✏️</b>: <b>recruit</b> a squad from the shop, <b>upgrade</b> a squad (⭐ → ⭐⭐ → ⭐⭐⭐ unlocks a super power), play a <b>tactic</b> card, or <b>scout</b> the enemy.</li>
+        <li>Every brawler has its <b>own HP bar</b>. When one runs out, only that one falls and the rest of its squad keeps fighting.</li>
+        <li>Brawlers come in <b>squads</b>: small, weak ones come in groups of <b>10</b>, bigger ones in <b>5</b>, and the biggest, strongest ones in <b>3</b>. Watch out: lasers, eggs and splats hit lots of small brawlers at once!</li>
         <li>Rerolling the shop is free once per round. Moving critters around is always free.</li>
         <li>The <b>front row</b> gets hit first. Put tough critters in front and shooters & healers in back. <b>Flyers</b> fly over and hit the back row!</li>
         <li><b>Melee beats Ranged, Ranged beats Flyers, Flyers beat Melee.</b></li>
         <li>2 or 3 critters from the same <b>family</b> (🦖🤖🟢🐔) give a bonus.</li>
-        <li>Your army can grow by one critter every round (up to 7).</li>
+        <li>Your army can grow by one squad every round (up to 7 squads).</li>
         <li>Lost the last round? You get <b>+1 bonus action</b> to come back!</li>
         <li>Every game you get a <b>random commander</b> with a special power.</li></ol>
         <div class="row"><button class="btn" data-act="close">Got it!</button></div>`);
@@ -470,7 +510,7 @@ document.addEventListener('click', e => {
       const k = +d.i, id = p.shop[k];
       if (!id || p.actions <= 0 || p.army.length >= armyCap(p, G.round)) return;
       const u = placeNew(p.army, id); if (!u) { toast('No room!'); return; }
-      p.shop[k] = null; spend(p); sfx('pop'); closeModal(); toast(`${UNITS[id].name} joins your army!`); save(); RENDER.build();
+      p.shop[k] = null; spend(p); sfx('pop'); closeModal(); toast(`${squadSize(id)} ${UNITS[id].name}s join your army!`); save(); RENDER.build();
       break;
     }
     case 'reroll': if (p.rerolls > 0) { p.rerolls--; p.shop = rollShop(G.round, p.shop.length); sfx('flip'); save(); RENDER.build(); } break;
@@ -481,7 +521,7 @@ document.addEventListener('click', e => {
       const free = p.cmd === 'noodle' && !p.usedFreeUp;
       if (!free && p.actions <= 0) return;
       u.lvl++; if (free) p.usedFreeUp = true; else spend(p);
-      sfx('up'); toast(`${UNITS[u.id].name} is now ${'⭐'.repeat(u.lvl)}!`); save(); RENDER.build();
+      sfx('up'); toast(`${UNITS[u.id].name} squad is now ${'⭐'.repeat(u.lvl)}!`); save(); RENDER.build();
       break;
     }
     case 'dismiss': p.army = p.army.filter(x => x.uid !== sel); sel = null; sfx('ko'); save(); RENDER.build(); break;

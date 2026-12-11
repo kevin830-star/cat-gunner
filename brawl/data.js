@@ -14,7 +14,11 @@ const RULES = {
   battleTime: 45,      // seconds; when time runs out the side with more HP % left wins
   tierAt: round => (round >= 4 ? 3 : round >= 2 ? 2 : 1),   // tier-2 units from round 2, tier-3 from round 4
   levelMul: [0, 1, 1.7, 2.6],                // ★, ★★, ★★★
-  hpScale: 2,          // all HP ×2 so battles last long enough to watch
+  hpScale: 2.4,        // all HP ×2.4 so battles last long enough to watch
+  statScale: 10,       // all stats ×10 so squad members still have readable whole numbers
+  // brawlers are recruited in squads: small & weak (tier 1) come in 10s, bigger & stronger in 5s (tier 2) or 3s (tier 3)
+  squad: { 1: 10, 2: 5, 3: 3 },
+  squadPower: { 1: 1, 2: 1, 3: 1 },   // total strength of a squad compared with the old single brawler (tuned by simulation)
   counter: 1.4,        // melee > ranged > flyer > melee
 };
 
@@ -59,6 +63,7 @@ const UNITS = {
   cluck:    { name: 'Captain Cluck', fam: 'flock', tier: 3, cls: 'flyer', role: 'Bomber', hp: 75, atk: 12, spd: 1.0,
               ab: 'Every 3rd attack drops eggs on the whole back row.', ab3: '★★★ Eggs every 2nd attack.' },
 };
+const squadSize = id => (UNITS[id] ? RULES.squad[UNITS[id].tier] : 1);
 // spawned units (not in the shop)
 const EXTRA_UNITS = {
   gloopjr: { name: 'Gloop Jr', fam: 'goo', tier: 0, cls: 'melee', role: 'Mini', hp: 38, atk: 4, spd: 0.9, ab: 'A tiny angry goo.' },
